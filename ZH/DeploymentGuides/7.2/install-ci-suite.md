@@ -78,6 +78,54 @@ bkci_custom_values=./environments/default/bkci/bkci-custom-values.yaml.gotmpl
 yq -i '.turbo.enabled=false | .init.turbo=false | .init.plugin.enabled=false' "$bkci_custom_values"
 ```
 
+## 配置加密
+
+蓝盾会把凭证、证书、流水线回调、制品库 Token 等敏感数据用 AES 密钥加密后存入数据库。请在部署前生成自己的随机密钥，不要沿用默认值。
+
+请在 **中控机** 执行：
+```bash
+cd $INSTALL_DIR/blueking/  # 进入工作目录
+bkci_custom_values=./environments/default/bkci/bkci-custom-values.yaml.gotmpl
+touch "$bkci_custom_values"
+
+bkCiStoreAesKey=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+bkCiTicketCertAesKey=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+bkCiTicketCredentialAesKey=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+bkCiEnvironmentBatchInstallAesKey=$(openssl rand -base64 32)
+bkCiProcessCallbackAesKey=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+bkCiRepositoryAesGit=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+bkCiRepositoryAesGithub=$(openssl rand -base64 32 | LC_ALL=C tr -dc 'A-Za-z0-9!@#$%^&*()_+{}|:<>?~' | head -c 16)
+
+yq -i "
+  .config.bkCiStoreAesKey = \"$bkCiStoreAesKey\" |
+  .config.bkCiTicketCertAesKey = \"$bkCiTicketCertAesKey\" |
+  .config.bkCiTicketCredentialAesKey = \"$bkCiTicketCredentialAesKey\" |
+  .config.bkCiEnvironmentBatchInstallAesKey = \"$bkCiEnvironmentBatchInstallAesKey\" |
+  .config.bkCiProcessCallbackAesKey = \"$bkCiProcessCallbackAesKey\" |
+  .config.bkCiRepositoryAesGit = \"$bkCiRepositoryAesGit\" |
+  .config.bkCiRepositoryAesGithub = \"$bkCiRepositoryAesGithub\"
+" "$bkci_custom_values"
+```
+
+检查配置
+```bash
+yq -e '
+  (.config.bkCiStoreAesKey                      | length > 0) and
+  (.config.bkCiTicketCertAesKey                  | length > 0) and
+  (.config.bkCiTicketCredentialAesKey            | length > 0) and
+  (.config.bkCiEnvironmentBatchInstallAesKey     | length > 0) and
+  (.config.bkCiProcessCallbackAesKey             | length > 0) and
+  (.config.bkCiRepositoryAesGit                  | length > 0) and
+  (.config.bkCiRepositoryAesGithub               | length > 0)
+' "$bkci_custom_values" >/dev/null \
+  && echo "INFO: 7个关键配置校验通过" \
+  || { echo "ERROR: 存在空字段，请检查 environments/default/bkci/bkci-custom-values.yaml.gotmpl" >&2; }
+```
+
+>**提示**
+>
+>上述密钥一经部署请不要随意变更：数据库中的敏感数据是用它们加密的，换成不同的密钥后将无法解密。需要更换时，请参照对应版本的升级文档执行密钥轮转。
+
 ## 部署蓝盾
 请在 **中控机** 执行：
 ``` bash
