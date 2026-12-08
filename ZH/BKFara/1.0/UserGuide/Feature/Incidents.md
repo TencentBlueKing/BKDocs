@@ -8,8 +8,22 @@
 
 ![Incident_Report_20260721162313.png](../assets/Incident_Report_20260721162313.png)
 
+需提前在监控平台配置好 分析处置平台 的处理套餐，并在告警策略中选中该套餐，即可在满足条件时自动生成事件。
+
+![Incidents_20261126115520.png](../assets/Incidents_20261126115520.png)
+
+![Incidents_20261126115635.png](../assets/Incidents_20261126115635.png)
+
+![Incidents_20261126115855.png](../assets/Incidents_20261126115855.png)
+
 - 故障列表页
 
 可查看故障对应的排障记录，或进行故障的重分析。
 
 ![Incident_Report_20260721162335.png](../assets/Incident_Report_20260721162335.png)
+
+平台会自动对一定时间窗口内有关联的告警进行降噪、聚合，生成故障。
+
+只需确保故障分析所需的数据已接入即可，请参考 空间设置/数据接入状态。
+
+![Incidents_20261126115414.png](../assets/Incidents_20261126115414.png)

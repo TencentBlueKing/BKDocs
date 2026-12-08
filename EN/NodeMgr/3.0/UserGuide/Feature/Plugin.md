@@ -6,79 +6,65 @@ Plugins are process services running on nodes, hosted by the GSE Agent or GSE Pr
 
 | Concept | Description |
 | --- | --- |
-| Plugin Package (Package) | A static resource with an explicit version, shared globally; provides the kinds of plugins a node can install, along with the operating systems, architectures, and component versions they cover. |
+| Plugin Package (Package) | A file package used to install and upgrade plugins, distinguished by package name, version, operating system, and CPU architecture. In multi-tenant mode, the `system` tenant can enable "Share Across All Tenants" when publishing a plugin package, allowing other tenants to sync and use it. |
 | Plugin | A business concept, isolated per tenant, unique within the same tenant, and does not carry a version itself. |
 | Process | A running instance of a plugin on a host, with a lifecycle; each plugin can have only one process instance per host. |
 
 ## Plugin Status Query
 
-Go to the "Node Manager → Plugin" page to query the running status and version information of plugins on hosts by specified conditions.
+"Node Manager → Plugin" shows a list by plugin. Click the "Node Count" of a plugin to view its running status and version on each host.
 
 ![Plugin status](assets/feat-plugin-list.png)
 
-## Plugin Maintenance and Installation
+## Plugin Maintenance
 
-Select the hosts to manage and click "Plugin Operation", then choose the operation and plugins in the pop-up window. Plugin maintenance includes the following operations:
-
-- **Install/Update**: Install or update the plugin program;
-- **Start**: Start the plugin process;
-- **Stop**: Stop the plugin process;
-- **Restart**: Restart the plugin program (plugin support required);
-- **Reload**: Typically used for configuration updates (plugin support required);
-- **Host (Trusteeship)**: Register the plugin with the GSE Agent for management. If the plugin process exits abnormally, the GSE Agent will try to bring it back up automatically;
-- **Unhost**: Remove the plugin from GSE Agent management; it will no longer be automatically restarted after abnormal exits.
+Click the "Node Count" of a target plugin in the plugin list to open the "Plugin Process List". You can run reinstall, upgrade, uninstall, start, restart, or stop on a target host's row, or select hosts and run an available action from the "Batch Operation" menu. The available actions depend on the plugin group and operation permissions.
 
 ![Plugin operation](assets/feat-plugin-ops.png)
 
-## Deploy Policy
+## Plugin Deploy Policy
 
-In addition to manual maintenance, you can use "Deploy Policies" for automated plugin deployment management. A deploy policy declaratively defines the desired deployment state of plugins on target nodes and consists of two parts:
+Go to "Policy Management → Plugin Deploy Policy" to view the policy list and enabled status. A deploy policy defines a target scope and the desired state of a plugin on those targets.
 
-- **Scope**: The targets covered by the policy. Supports dynamic topology (topo), set templates (set_template), service templates (service_template), instances (instance), dynamic groups (dynamic_group), and more; target types include hosts and service instances.
+- **Scope**: The targets covered by the policy. Supports dynamic topology (topo), set templates (set_template), service templates (service_template), instances (instance), dynamic groups (dynamic_group), and more; target types include hosts (host) and service instances (service_instance).
 - **Spec**: The state the targets are expected to reach, e.g. `specify_plugin` (ensure the plugin with the specified name and version is installed on target hosts — install if absent, upgrade if the version mismatches), specifying plugin sub-configurations / sub-configuration templates (configuration-only updates), and more.
 
-Nodes covered by the scope are automatically deployed according to the rules defined by the deploy policy.
+When a policy runs, the system generates the corresponding deployment tasks based on the matched targets and desired state.
 
 ### Policy Conflicts and Suppression
 
-When multiple deploy policies hit the same target, policy suppression occurs and exactly one policy takes effect: the policy created first wins.
+When multiple policies impose conflicting deployment requirements on the same target, the policy created first takes priority. The same host can have policies deploying different plugins applied at the same time.
 
-> Note: If the plugin version on a target host differs from the policy version, the deploy policy will overwrite the target host to the policy version. Once a target host is managed by a deploy policy, manual plugin management follows the policy definition.
+> For policies that specify a plugin version, if the plugin version on the target host does not match at execution time, the system submits a task to bring the plugin version in line with the policy.
 
-### Install Plugins
+## Install Plugins
 
-On the "Node Manager → Plugin" page, select target hosts and deploy plugins through the install operation on the plugin page:
+Click "Install" at the top of the "Node Manager → Plugin" page to open the installation wizard.
 
-1. Select the plugins to install;
-2. Select plugin versions — the system automatically matches the corresponding plugin packages based on the operating system and CPU architecture of the selected hosts; if multiple versions are available, you can choose manually;
-3. Parameter configuration — some plugin packages support custom parameters;
-4. Execution preview — confirm all hosts and operations, then execute the installation.
+1. In "Deployment Target", select the plugin, choose target hosts via "Static Topology" or "Manual Input", and confirm the target version by operating system and CPU architecture.
+2. In "Parameter Configuration", fill in the configuration options provided by the selected plugin.
+3. In "Execution Preview", check the target hosts, version, and parameters, then click "Submit" to confirm.
 
 ![Install plugins](assets/feat-plugin-install.png)
 
-### Edit and Disable Deploy Policies
+## Add a New Plugin Package to Node Manager
 
-For existing deploy policies, you can adjust attributes such as the scope, plugin version, and plugin package parameters.
+**Step 1: Obtain the plugin package**
 
-Use the "Disable" function to pause a policy's automatic behavior; a disabled policy can be re-enabled at any time. Disabling controls whether the policy participates in calculation — it does not request deletion of already deployed targets.
-
-## Add New Plugin Packages to Node Manager
-
-**Step 1: Obtain a plugin package**
-
-You can get plugin packages from the [S-mart market](https://bk.tencent.com/s-mart/) on the BlueKing official website, or develop custom plugins with the plugin development framework.
+Obtain the plugin package through the relevant channel.
 
 **Step 2: Upload the plugin package**
 
-Go to the "Package Management → Plugin Package Management" page, click "Import Plugin", select or drag in the plugin package to import, and complete the upload after the system parses it successfully.
+Go to "Package Management → Plugin Package Management" and click "Upload Package". Select the plugin package type, then select or drag in the package file. Once parsing succeeds, click "Submit" to publish.
 
-![Import plugin package](assets/feat-plugin-import.png)
+![Upload plugin package](assets/feat-plugin-import.png)
 
 **Step 3: Enable the plugin package version**
 
 A plugin package version has two independent attributes:
 
 - **Enabled**: Controls whether the package can be used by install, reinstall, upgrade, and other workflows; only enabled versions can be deployed to hosts;
-- **Hidden (is_hidden)**: Controls whether the plugin package is shown in frontend selection lists; used only for display filtering and does not affect business availability.
 
-After enabling the target version on the plugin package details page, it can be selected in plugin operations or deploy policies.
+- **Visibility (Visible/Hidden)** determines whether the version appears in the selection list of the installation wizard.
+
+Find the target version in the "Plugin Package Management" list; if it is disabled, click "Enable" in the operation column of that row. The installation wizard only lists versions that are both enabled and visible.

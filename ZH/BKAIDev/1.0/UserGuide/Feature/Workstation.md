@@ -20,4 +20,4 @@
 
 可以在右侧查看会话中的产物。
 
-![Workstation_20261109165259.png](../assets/Workstation_20261109165259.png)
+![Workstation_20261202171052.png](../assets/Workstation_20261202171052.png)

@@ -12,11 +12,11 @@
 
 - 支持使用在AIDEV平台已定义的凭证：
 
-![MCP_Management_20260820180028.png](../assets/MCP_Management_20260820180028.png)
+    ![MCP_Management_20260820180028.png](../assets/MCP_Management_20260820180028.png)
 
 - 如需使用蓝鲸应用认证，请前往 "API 网关" 创建 MCP，即可无需注册，在智能体直接绑定：
 
-![MCP_Management_20260820180002.png](../assets/MCP_Management_20260820180002.png)
+    ![MCP_Management_20260820180002.png](../assets/MCP_Management_20260820180002.png)
 
 可以在MCP详情页查看拉取到的MCP的工具列表、请求参数、服务配置。
 

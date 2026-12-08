@@ -59,9 +59,11 @@
             -
               name: {{ IndexNetworkManagement }}
             - 
-              name: {{ IndexBkAidev }}
+              name: {{ IndexBKAidev }}
             - 
               name: {{ IndexBKFara }}
+            - 
+              name: {{ IndexBKMS }}
         - 
           name: {{ IndexPaaSService }}
           children:

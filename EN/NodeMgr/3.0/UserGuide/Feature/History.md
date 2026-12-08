@@ -1,23 +1,23 @@
-# Task History
+# History
 
-Node Manager tasks such as install, upgrade, reconfig, restart, and uninstall are long-running asynchronous workflows. "Task History" lets you query the status and execution logs of these node operation tasks.
+Operations such as install, upgrade, restart, and uninstall generate a task once submitted. You can view task status and execution logs in "History".
 
-## View Task History List
+## View History
 
-Go to the "Node Manager → Task History" page to view operation tasks related to Agents, Proxies, and plugins. You can filter by business, operator, task type, status, and other conditions.
+Go to "Node Manager → History", where you can switch between four tabs: "Agent History", "Proxy History", "Plugin History", and "Out-of-Band Management History". Agent, Proxy, and plugin history are used to view tasks, and can be filtered by task type, operator, status, and other conditions. Out-of-Band Management History is used to view change records of out-of-band management information.
 
-![Task history](assets/feat-history-list.png)
+![History](assets/feat-history-list.png)
 
 ## Task Details and Logs
 
-Click a task to view its details, including the execution status of each sub-task (each host). Click a host again to open the log details and view the sub-task's real-time execution log to locate the cause of failure.
+Click a task ID in the history list to open the task details and view the execution status of each host. Click "View Log" in a target host's row to view the execution steps, duration, result, and logs, and filter by log level.
 
-![Task details](assets/feat-history-detail.png)
+![Task execution log](assets/feat-history-detail.png)
 
 ## Other Operation Records
 
-In addition to node task history, the following modules provide their own operation record pages:
+Operation records for each module can also be viewed on the following pages.
 
-- "Topology → Operation Records": history of topology operations (network areas, network units, access points, etc.);
-- "Deploy Policies / Configuration Policies → Operation Records": history of policy operations;
-- "Package Management → Operation Records": history of package management operations.
+- "Topology Management → Operation Records" for topology changes such as network areas, network units, and access points.
+- "Policy Management → Operation Records" for configuration policy changes.
+- "Package Management → Operation Records" for package management operations.

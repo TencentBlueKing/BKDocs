@@ -11,6 +11,7 @@
 * [产品功能]()
     * [Agent 管理](UserGuide/Feature/Agent.md)
     * [插件管理](UserGuide/Feature/Plugin.md)
+    * [包管理](UserGuide/Feature/PackageManagement.md)
     * [拓扑管理（管控区域）](UserGuide/Feature/Topo.md)
     * [任务历史](UserGuide/Feature/History.md)
     * [配置策略](UserGuide/Feature/ConfigPolicy.md)

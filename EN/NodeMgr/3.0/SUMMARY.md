@@ -11,6 +11,7 @@
 * [Product Features]()
     * [Agent Management](UserGuide/Feature/Agent.md)
     * [Plugin Management](UserGuide/Feature/Plugin.md)
+    * [Package Management](UserGuide/Feature/PackageManagement.md)
     * [Topology Management (Network Area)](UserGuide/Feature/Topo.md)
     * [Task History](UserGuide/Feature/History.md)
     * [Configuration Policy](UserGuide/Feature/ConfigPolicy.md)
