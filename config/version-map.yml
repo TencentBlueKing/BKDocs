@@ -1,38 +1,10 @@
-6.1:  
-    APIGateway: "1.10"
-    BCS: 6.1
-    BestPractices: "7.0"
-    BlueKingFamily: 6.1
-    CMDB: "3.10"
-    DeploymentGuides: 6.1
-    DevelopGuide: "7.0"
-    Devops:  "2.0"
-    DocumentationContributorGuide: "7.0"
-    FAQs: 6.1
-    GSE: 3.6
-    IAM: 1.8
-    ITSM: 2.6
-    JOB: 3.5
-    LogSearch: 4.3
-    Monitor: 3.6
-    NodeMan: 2.2
-    PaaS: 2.14
-    QuickStart: "7.0"
-    ReleaseNotes: "7.0"
-    SOPS: 3.25
-    UserManage: 2.4
-    VersionLog: 6.1
-    VideoTutorial: "7.0"
-    downloads: "7.0"
-    BKnetwork: 6.1
-    OnlineGuide: "7.0"
 6.2:
     APIGateway: "1.10"
     BestPractices: 7.1
     BlueKingFamily: "7.0"
     CMDB: "3.10"
     DeploymentGuides: 6.2
-    DevelopGuide: "7.0"
+    DevelopGuide: 7.1
     Devops: "2.0"
     DocumentationContributorGuide: "7.0"
     GSE: "2.0"
@@ -43,13 +15,13 @@
     Monitor: 3.8
     NodeMan: 2.2
     PaaS: 2.14
-    QuickStart: "7.0"
+    QuickStart: 7.2
     ReleaseNotes: "7.0"
     SOPS: 3.28
     UserManage: 2.5
     VersionLog: 6.2
     VideoTutorial: "7.0"
-    downloads: "7.0"
+    downloads: 7.1
     BKnetwork: 6.1
     OnlineGuide: "7.0"
 7.0:
@@ -60,7 +32,7 @@
     BlueKingFamily: "7.0"
     CMDB: "3.10"
     DeploymentGuides: "7.0"
-    DevelopGuide: "7.0"
+    DevelopGuide: 7.1
     Devops: "2.0"
     DocumentationContributorGuide: "7.0"
     GSE: "2.0"
@@ -72,23 +44,23 @@
     Monitor: 3.6
     NodeMan: 2.2
     PaaS: "1.0"
-    QuickStart: "7.0"
+    QuickStart: 7.2
     ReleaseNotes: "7.0"
     SOPS: 3.25
     UserManage: 2.4
     VersionLog: "7.0"
     VideoTutorial: "7.0"
-    downloads: "7.0"
+    downloads: 7.1
     OnlineGuide: "7.0"
 7.1:
     APIGateway: "1.10"
     BCS: 1.29
     BK-Base: "3.10"
-    BestPractices: 7.1
+    BestPractices: 7.3
     BlueKingFamily: "7.0"
     CMDB: "3.11"
     DeploymentGuides: 7.1
-    DevelopGuide: "7.0"
+    DevelopGuide: 7.1
     Devops: "2.0"
     DocumentationContributorGuide: "7.0"
     GSE: "2.0"
@@ -100,18 +72,18 @@
     Monitor: 3.8
     NodeMan: 2.2
     PaaS: "1.0"
-    QuickStart: "7.0"
+    QuickStart: 7.2
     ReleaseNotes: "7.0"
     SOPS: 3.28
     UserManage: 2.5
     VersionLog: 7.1
     VideoTutorial: "7.0"
-    downloads: "7.0"
+    downloads: 7.1
     OnlineGuide: "7.0"
 7.2:
     APIGateway: 1.17
     BCS: 1.29
-    BestPractices: 7.1
+    BestPractices: 7.3
     BK-Base: "3.10"
     BKAudit: 1.14
     BKFlow: 1.8
@@ -125,7 +97,7 @@
     DevelopGuide: 7.2
     Devops: "3.0"
     DocumentationContributorGuide: "7.0"
-    downloads: 7.2
+    downloads: 7.3
     GSE: 2.1
     IAM: "1.10"
     ITSM: 2.7
@@ -136,7 +108,7 @@
     NodeMan: 2.4
     OnlineGuide: "7.0"
     PaaS: 1.5
-    QuickStart: "7.0"
+    QuickStart: 7.2
     ReleaseNotes: "7.0"
     SOPS: 3.33
     UserManage: 2.5
@@ -145,3 +117,40 @@
     BKAIDev: "1.0"
     BKFara: "1.0"
     BKMS: "1.0"
+7.3:
+    BKAudit: 1.14
+    BSCP: 2.5
+    BKNotice: 1.8
+    BKVision: "1.0"
+    BKAIDev: "1.0"
+    BCS: 1.31
+    Devops: 8.0
+    CMDB: 3.15
+    DBM: 8.0
+    IAM: "4.0"
+    JOB: 3.12
+    LogSearch: 8.0
+    Monitor: 8.0
+    BKFara: "1.0"
+    NodeMgr: "3.0"
+    PaaS: 1.8
+    SOPS: 3.35
+    ITSM: 4.1
+    BK-Base: "4.0"
+    APIGateway: 1.25
+    GSE: 2.1
+    UserManage: 3.1
+    BKFlow: 1.12
+    BKMS: "1.0"
+    BestPractices: 7.3
+    BlueKingFamily: 7.2
+    DeploymentGuides: 7.2
+    DevelopGuide: 7.3
+    DocumentationContributorGuide: "7.0"
+    downloads: 7.3
+    OnlineGuide: "7.0"
+    QuickStart: 7.3
+    ReleaseNotes: "7.0"
+    VersionLog: 7.3
+    VideoTutorial: "7.0"
+
