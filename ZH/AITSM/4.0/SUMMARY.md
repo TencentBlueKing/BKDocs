@@ -1,7 +1,9 @@
 # Summary
 
-## AITSM 社区版 V4.0
+## IT服务管理中心(AITSM) 社区版 V4.0
 
 * [产品简介](UserGuide/Introduce/README.md)
-* [产品用户手册](UserGuide/Feature/ITSM_Community_Edition_V4.0_User_Manual.md)
-* [社区版功能清单](UserGuide/Feature/ITSM_Community_Feature_List_V4.0.md)
+* [IT服务管理中心(AITSM)(V4.0)产品白皮书](UserGuide/Introduce/AITSM-Community-v4.0-White-Paper.md)
+* [IT服务管理中心(AITSM)(V4.0)产品用户手册](UserGuide/Introduce/AITSM-Community-v4.0-User-Manual.md)
+* [ITSM 功能清单表V4.0](UserGuide/Feature/AITSM-Community-v4.0-Feature-List.md)
+

@@ -89,7 +89,7 @@
     BKFlow: 1.8
     BKNotice: "1.5"
     BKVision: "1.0"
-    BlueKingFamily: 7.2
+    BlueKingFamily: 7.3
     BSCP: 1.30
     CMDB: 3.15
     DBM: 1.5
@@ -124,18 +124,18 @@
     BKVision: "1.0"
     BKAIDev: "1.0"
     BCS: 1.31
-    Devops: 8.0
+    Devops: "8.0"
     CMDB: 3.15
-    DBM: 8.0
+    DBM: 1.5
     IAM: "4.0"
     JOB: 3.12
-    LogSearch: 8.0
-    Monitor: 8.0
+    LogSearch: "8.0"
+    Monitor: "8.0"
     BKFara: "1.0"
     NodeMgr: "3.0"
     PaaS: 1.8
     SOPS: 3.35
-    ITSM: 4.1
+    AITSM: 4.11
     BK-Base: "4.0"
     APIGateway: 1.25
     GSE: 2.1
@@ -143,7 +143,7 @@
     BKFlow: 1.12
     BKMS: "1.0"
     BestPractices: 7.3
-    BlueKingFamily: 7.2
+    BlueKingFamily: 7.3
     DeploymentGuides: 7.2
     DevelopGuide: 7.3
     DocumentationContributorGuide: "7.0"

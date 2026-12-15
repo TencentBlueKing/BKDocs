@@ -1,57 +1,34 @@
-# Summary
+# 产品简介
 
-## 鲸脉IT服务管理中心(V4.x)
-* 版权声明
-* 内容声明
-* 产品概述
-    * 产品简介
-    * 产品架构
-    * 名词解释
-* 功能总览
-* 功能介绍
-    * 工作台
-    * 工单中心
-        * 创建工单
-        * 工单详情
-        * 处理工单
-        * 查询工单
-        * 工单分组
-    * 运行管理
-        * 配置请求流程
-        * 使用请求流程
-        * 配置事件流程
-        * 使用事件流程
-        * 配置变更流程
-        * 使用变更流程
-        * 配置问题流程
-        * 使用问题流程
-        * 配置值班管理
-        * 值班排班
-        * 管理用户组
-    * 服务台管理
-        * 配置服务目录管理
-        * 使用服务目录
-        * 配置服务级别
-        * 使用服务级别
-        * 满意度管理
-        * 服务台智能助手
-    * 我的值班
-        * 查看我的排班
-        * 查看我的值班记录
-    * 知识中心
-        * 知识分类管理
-        * 创建知识
-        * 查看知识
-    * 平台管理
-        * 表单管理
-        * 流程管理
-        * 规则管理
-        * 视图管理
-        * 集成中心
-        * 应用中心
-        * 定时任务
-        * 通知管理
-        * 组织管理
-        * 全局配置
-* 产品优势
-* 价值收益
+## AITSM V4.X产品白皮书
+
+[AITSM-Enterprise-v4.x-White-Paper](<AITSM-Enterprise-v4.x-White-Paper.md>)
+
+### 章节目录
+
+* [版权声明](<AITSM-Enterprise-v4.x-White-Paper.md#版权声明>)
+* [内容声明](<AITSM-Enterprise-v4.x-White-Paper.md#内容声明>)
+* [产品概述](<AITSM-Enterprise-v4.x-White-Paper.md#产品概述>)
+    * [产品简介](<AITSM-Enterprise-v4.x-White-Paper.md#产品简介>)
+    * [产品架构](<AITSM-Enterprise-v4.x-White-Paper.md#产品架构>)
+* [企业IT服务管理面临的问题与挑战](<AITSM-Enterprise-v4.x-White-Paper.md#企业it服务管理面临的问题与挑战>)
+* [产品解决方案介绍](<AITSM-Enterprise-v4.x-White-Paper.md#产品解决方案介绍>)
+    * [方案介绍](<AITSM-Enterprise-v4.x-White-Paper.md#方案介绍>)
+    * [业务流程](<AITSM-Enterprise-v4.x-White-Paper.md#业务流程>)
+* [客户价值](<AITSM-Enterprise-v4.x-White-Paper.md#客户价值>)
+* [方案优势](<AITSM-Enterprise-v4.x-White-Paper.md#方案优势>)
+* [产品功能亮点](<AITSM-Enterprise-v4.x-White-Paper.md#产品功能亮点>)
+    * [五大低代码引擎，极致扩展性与灵活性](<AITSM-Enterprise-v4.x-White-Paper.md#五大低代码引擎极致扩展性与灵活性>)
+    * [开箱即用的场景应用，加速管理实践落地](<AITSM-Enterprise-v4.x-White-Paper.md#开箱即用的场景应用加速管理实践落地>)
+    * [内置流程最佳实践，从0到1构建运维流程管理体系](<AITSM-Enterprise-v4.x-White-Paper.md#内置流程最佳实践从0到1构建运维流程管理体系>)
+    * [ITOM融合的运维流程管理](<AITSM-Enterprise-v4.x-White-Paper.md#itom融合的运维流程管理>)
+    * [千人千面的门户视图，满足不同角色的个性化体验要求](<AITSM-Enterprise-v4.x-White-Paper.md#千人千面的门户视图满足不同角色的个性化体验要求>)
+    * [与企业IM工具融合，极大提升用户体验和协同效率](<AITSM-Enterprise-v4.x-White-Paper.md#与企业im工具融合极大提升用户体验和协同效率>)
+
+## AITSM V4.X产品用户手册
+
+[AITSM-Enterprise-v4.x-User-Manual](<AITSM-Enterprise-v4.x-User-Manual.md>)
+
+## AITSM企业版功能清单（V4.0）
+
+[AITSM-Enterprise-v4.0-Feature-List](<../Feature/AITSM-Enterprise-v4.0-Feature-List.md>)

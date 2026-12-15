@@ -1,47 +1,34 @@
 # 产品简介
 
-鲸脉 IT 服务管理中心社区版 V4.0 白皮书章节目录。
+## IT服务管理中心(AITSM)(V4.0)产品白皮书
 
-## 章节目录
+[AITSM-Community-v4.0-White-Paper](<AITSM-Community-v4.0-White-Paper.md>)
 
-* [版权声明](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#版权声明>)
-* [内容声明](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#内容声明>)
-* [产品概述](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#产品概述>)
-    * [产品简介](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#产品简介>)
-    * [产品架构](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#产品架构>)
-    * [名词解释](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#名词解释>)
-* [功能总览](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#功能总览>)
-* [功能介绍](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#功能介绍>)
-    * [3.1 工单中心](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#31-工单中心>)
-        * [3.1.1 创建工单](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#311-创建工单>)
-        * [3.1.2 工单详情](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#312-工单详情>)
-        * [3.1.3 处理工单](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#313-处理工单>)
-        * [3.1.4 查询工单](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#314-查询工单>)
-        * [3.1.5 工单分组](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#315-工单分组>)
-    * [3.2 平台管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#32-平台管理>)
-        * [3.2.1 表单管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#321-表单管理>)
-        * [3.2.2 流程管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#322-流程管理>)
-            * [表单设计](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#表单设计>)
-            * [流程设计](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#流程设计>)
-            * [触发器](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#触发器>)
-            * [状态管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#状态管理>)
-            * [阶段管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#阶段管理>)
-        * [3.2.3 视图管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#323-视图管理>)
-            * [菜单模板](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#菜单模板>)
-        * [3.2.4 集成中心](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#324-集成中心>)
-            * [数据表](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#数据表>)
-            * [动作管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#动作管理>)
-        * [3.2.5 通知管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#325-通知管理>)
-            * [公告设置](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#公告设置>)
-        * [3.2.6 组织管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#326-组织管理>)
-            * [用户组管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#用户组管理>)
-            * [VIP 管理](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#vip-管理>)
-        * [3.2.7 全局配置](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#327-全局配置>)
-            * [基础配置](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#基础配置>)
-            * [数据字典](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#数据字典>)
-            * [流程类型](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#流程类型>)
-            * [门户配置](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#门户配置>)
-            * [工单分组](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#工单分组>)
-            * [多语言配置](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#多语言配置>)
-        * [3.2.8 管理员工具](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#328-管理员工具>)
-* [产品优势与价值](<BlueKing_IT_Service_Management_Center_Community_Edition_V4.0_Whitepaper.md#产品优势与价值>)
+### 章节目录
+
+* [版权声明](<AITSM-Community-v4.0-White-Paper.md#版权声明>)
+* [内容声明](<AITSM-Community-v4.0-White-Paper.md#内容声明>)
+* [产品概述](<AITSM-Community-v4.0-White-Paper.md#产品概述>)
+    * [产品简介](<AITSM-Community-v4.0-White-Paper.md#产品简介>)
+    * [产品架构](<AITSM-Community-v4.0-White-Paper.md#产品架构>)
+* [企业IT服务管理面临的问题与挑战](<AITSM-Community-v4.0-White-Paper.md#企业it服务管理面临的问题与挑战>)
+* [产品解决方案介绍](<AITSM-Community-v4.0-White-Paper.md#产品解决方案介绍>)
+    * [方案介绍](<AITSM-Community-v4.0-White-Paper.md#方案介绍>)
+    * [业务流程](<AITSM-Community-v4.0-White-Paper.md#业务流程>)
+* [客户价值](<AITSM-Community-v4.0-White-Paper.md#客户价值>)
+* [方案优势](<AITSM-Community-v4.0-White-Paper.md#方案优势>)
+* [产品功能亮点](<AITSM-Community-v4.0-White-Paper.md#产品功能亮点>)
+    * [五大低代码引擎，极致扩展性与灵活性](<AITSM-Community-v4.0-White-Paper.md#五大低代码引擎极致扩展性与灵活性>)
+    * [开箱即用的场景应用，加速管理实践落地（企业版能力，社区版不具备）](<AITSM-Community-v4.0-White-Paper.md#开箱即用的场景应用加速管理实践落地企业版能力社区版不具备>)
+    * [内置流程最佳实践，从0到1构建运维流程管理体系（企业版能力，社区版不具备）](<AITSM-Community-v4.0-White-Paper.md#内置流程最佳实践从0到1构建运维流程管理体系企业版能力社区版不具备>)
+    * [ITOM融合的运维流程管理](<AITSM-Community-v4.0-White-Paper.md#itom融合的运维流程管理>)
+    * [千人千面的门户视图，满足不同角色的个性化体验要求（企业版能力，社区版不具备）](<AITSM-Community-v4.0-White-Paper.md#千人千面的门户视图满足不同角色的个性化体验要求企业版能力社区版不具备>)
+    * [与企业IM工具融合，极大提升用户体验和协同效率（企业版能力，社区版不具备）](<AITSM-Community-v4.0-White-Paper.md#与企业im工具融合极大提升用户体验和协同效率企业版能力社区版不具备>)
+
+## IT服务管理中心(AITSM)(V4.0)产品用户手册
+
+[AITSM-Community-v4.0-User-Manual](<AITSM-Community-v4.0-User-Manual.md>)
+
+## IT服务管理中心(AITSM) 社区版功能清单（V4.0）
+
+[AITSM-Community-v4.0-Feature-List](<../Feature/AITSM-Community-v4.0-Feature-List.md>)

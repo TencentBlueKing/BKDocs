@@ -1,0 +1,25 @@
+# Glossary
+
+- **Component / Open API**: An enterprise or BlueKing system interface exposed through BlueKing API Gateway (APIGW) or the component bus for integration across products.
+- **Standard Plugin (Built-in Plugin)**: The smallest execution unit in Standard OPS, encapsulating backend APIs (such as JOB, CMDB, Monitor, Node Management, and ITSM) with structured UI forms, parameter validation, and execution logic.
+- **Third-Party Plugin**: An independently developed and deployed BlueKing plugin that can be orchestrated directly in SOPS flows, supporting automatic decryption of global password variables and node execution previews.
+- **Plugin Gateway**: The Uniform API V4 plugin integration layer exposed by SOPS, unifying built-in and third-party plugins for catalog discovery, native form protocol passthrough, and execution scheduling by external platforms.
+- **Node**: A workflow element in Standard OPS, categorized into control nodes and task nodes. During execution, nodes transition through states including ready, running, waiting for action, succeeded, and failed.
+- **Control Node**: A structural node without business execution logic that governs workflow transitions, including start nodes, end nodes, and gateways.
+- **Gateway Node**: Includes parallel gateways, exclusive gateways, conditional-parallel gateways, and converge gateways to control branching and concurrency.
+- **Parallel Gateway**: Marks the start of concurrent branches and must be paired with a converge gateway.
+- **Exclusive Gateway**: Marks the start of conditional branching (does not strictly require a converge gateway). Dynamically selects the single branch whose expression evaluates to `True`; if zero or multiple branches match, execution fails.
+- **Conditional-Parallel Gateway**: Marks the start of conditional concurrent branching and must be paired with a converge gateway, executing all branches whose expressions evaluate to `True` in parallel.
+- **Converge Gateway**: Marks the end of parallel or branched execution. Parallel and branched flows can be nested, provided each converge gateway pairs cleanly with its matching opening gateway without crossing.
+- **Task Node**: An execution unit such as a standard plugin node, third-party plugin node, or subflow node. Each node defines basic settings, input parameters (which can be converted to or reference global variables), and output parameters (which can be exposed as variables for downstream nodes).
+- **Subflow Node**: Embeds an existing project flow or common flow for reuse. Independent subflows support individual pause/terminate controls and consistent single/batch template updates.
+- **Sequence Flow**: A directed edge connecting two nodes to indicate execution order.
+- **Flow / Flow Template**: A reusable orchestration definition for an operational scenario, categorized into project flows and common flows.
+- **Execution Scheme**: A saved subset of optional nodes selected from a flow template for rapid reuse when creating manual tasks, scheduled tasks, or API-triggered tasks.
+- **Task / Task Instance**: A concrete execution instantiated from a flow template, supporting start, pause, resume, revoke, retry, manual/auto skip, and re-run. When waiting on approval, manual confirmation, or a paused subflow, the task displays the **Waiting for Action** status.
+- **Global Variable**: A shared parameter scoped to a flow template, referenced via `${KEY}` in node inputs and branch expressions (evaluated securely in a Mako subprocess sandbox). Global `password` variables can be passed securely across all built-in and third-party plugins.
+- **HTTP Callback (Webhook)**: An asynchronous callback configured on a flow template that delivers HTTP notifications on `task_finished` or `task_failed` events, with delivery history visible in task details.
+- **Mini-App**: A lightweight, SaaS-like shortcut generated from a flow template and published to the BlueKing Workbench / App Market, enabling non-technical users to run routine tasks effortlessly.
+- **Helper Team (Function Center)**: A collaborative delivery mode where flow owners delegate day-to-day task execution via execution proxies to a dedicated operations or support team.
+- **AI BlueKing & MCP**: AI BlueKing is the embedded assistant providing page-aware Q&A, failure troubleshooting, task summaries, and script audits. MCP (Model Context Protocol) exposes standardized SOPS tools for tasks, templates, periodic tasks, and analytics via BlueKing API Gateway.
+- **IAM V4**: BlueKing's unified access control platform. SOPS integrates with IAM V4 across 7 resource types, 42 actions, and 9 built-in roles for fine-grained authorization and approvals.
