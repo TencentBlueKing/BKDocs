@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1496" height="967" viewBox="0 0 1496 967" role="img" aria-labelledby="title desc">
+  <title id="title">BKBase Product Architecture</title>
+  <desc id="desc">Data flows from source systems through ingestion, cleaning, development, and storage to log search, operational analytics, metrics monitoring, visualization, and downstream applications. Governance supports every stage. Data Services for AI is planned.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFF"/>
+      <stop offset="1" stop-color="#EEF4FF"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1768E5"/>
+      <stop offset="1" stop-color="#4A8CFF"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#244A7C" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#8AA7CF"/>
+    </marker>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; }
+      .layer-title { font-size: 22px; font-weight: 700; fill: #17345D; }
+      .item { font-size: 16px; fill: #48617E; }
+      .small { font-size: 14px; fill: #6B82A0; }
+      .gov-title { font-size: 18px; font-weight: 700; fill: #DCEAFF; }
+      .gov-item { font-size: 15px; font-weight: 600; fill: #FFFFFF; }
+    </style>
+  </defs>
+  <rect width="1496" height="967" fill="url(#bg)"/>
+  <circle cx="1330" cy="90" r="170" fill="#DCE9FF" opacity="0.45"/>
+  <circle cx="92" cy="835" r="210" fill="#E5F1FF" opacity="0.6"/>
+
+  <g class="font">
+    <text x="72" y="80" font-size="36" font-weight="800" fill="#132F55">BKBase Product Architecture</text>
+    <text x="72" y="116" font-size="17" fill="#657D99">A unified platform for data ingestion, cleaning, development, storage, and consumption</text>
+
+    <g filter="url(#shadow)">
+      <rect x="58" y="172" width="242" height="518" rx="18" fill="#FFFFFF" stroke="#D7E3F4"/>
+      <rect x="330" y="172" width="270" height="518" rx="18" fill="#FFFFFF" stroke="#D7E3F4"/>
+      <rect x="630" y="172" width="244" height="518" rx="18" fill="#FFFFFF" stroke="#D7E3F4"/>
+      <rect x="904" y="172" width="244" height="518" rx="18" fill="#FFFFFF" stroke="#D7E3F4"/>
+      <rect x="1178" y="172" width="260" height="518" rx="18" fill="#FFFFFF" stroke="#D7E3F4"/>
+    </g>
+
+    <g>
+      <rect x="58" y="172" width="242" height="76" rx="18" fill="#E9F2FF"/>
+      <rect x="58" y="226" width="242" height="22" fill="#E9F2FF"/>
+      <text x="179" y="218" text-anchor="middle" class="layer-title">Data Sources</text>
+
+      <rect x="330" y="172" width="270" height="76" rx="18" fill="#E7F8F5"/>
+      <rect x="330" y="226" width="270" height="22" fill="#E7F8F5"/>
+      <text x="465" y="218" text-anchor="middle" class="layer-title">Ingestion and Cleaning</text>
+
+      <rect x="630" y="172" width="244" height="76" rx="18" fill="#F1ECFF"/>
+      <rect x="630" y="226" width="244" height="22" fill="#F1ECFF"/>
+      <text x="752" y="218" text-anchor="middle" class="layer-title">Data Development</text>
+
+      <rect x="904" y="172" width="244" height="76" rx="18" fill="#FFF4E5"/>
+      <rect x="904" y="226" width="244" height="22" fill="#FFF4E5"/>
+      <text x="1026" y="218" text-anchor="middle" class="layer-title">Data Storage</text>
+
+      <rect x="1178" y="172" width="260" height="76" rx="18" fill="#EAF0FF"/>
+      <rect x="1178" y="226" width="260" height="22" fill="#EAF0FF"/>
+      <text x="1308" y="218" text-anchor="middle" class="layer-title">Data Consumption</text>
+    </g>
+
+    <g fill="none" stroke="#8AA7CF" stroke-width="3" marker-end="url(#arrow)">
+      <path d="M300 430 H322"/>
+      <path d="M600 430 H622"/>
+      <path d="M874 430 H896"/>
+      <path d="M1148 430 H1170"/>
+    </g>
+
+    <g>
+      <rect x="82" y="280" width="194" height="54" rx="10" fill="#F5F9FF"/><text x="179" y="304" text-anchor="middle" class="item"><tspan x="179">Games and</tspan><tspan x="179" dy="20">business systems</tspan></text>
+      <rect x="82" y="350" width="194" height="54" rx="10" fill="#F5F9FF"/><text x="179" y="384" text-anchor="middle" class="item">Client and server logs</text>
+      <rect x="82" y="420" width="194" height="54" rx="10" fill="#F5F9FF"/><text x="179" y="454" text-anchor="middle" class="item">Databases</text>
+      <rect x="82" y="490" width="194" height="54" rx="10" fill="#F5F9FF"/><text x="179" y="524" text-anchor="middle" class="item">Message queues</text>
+      <rect x="82" y="560" width="194" height="54" rx="10" fill="#F5F9FF"/><text x="179" y="584" text-anchor="middle" class="item"><tspan x="179">REST APIs and</tspan><tspan x="179" dy="20">built-in sources</tspan></text>
+
+      <rect x="356" y="280" width="218" height="54" rx="10" fill="#F1FBF8"/><text x="465" y="304" text-anchor="middle" class="item"><tspan x="465">Data connections</tspan><tspan x="465" dy="20">and sources</tspan></text>
+      <rect x="356" y="350" width="218" height="54" rx="10" fill="#F1FBF8"/><text x="465" y="374" text-anchor="middle" class="item"><tspan x="465">Ingestion status</tspan><tspan x="465" dy="20">and raw samples</tspan></text>
+      <rect x="356" y="420" width="218" height="54" rx="10" fill="#F1FBF8"/><text x="465" y="454" text-anchor="middle" class="item">Visual cleaning operators</text>
+      <rect x="356" y="490" width="218" height="54" rx="10" fill="#F1FBF8"/><text x="465" y="514" text-anchor="middle" class="item"><tspan x="465">Debugging and</tspan><tspan x="465" dy="20">error handling</tspan></text>
+      <rect x="356" y="560" width="218" height="54" rx="10" fill="#F1FBF8"/><text x="465" y="594" text-anchor="middle" class="item">Output schema</text>
+
+      <rect x="654" y="280" width="196" height="54" rx="10" fill="#F7F3FF"/><text x="752" y="314" text-anchor="middle" class="item">Dataflow canvas</text>
+      <rect x="654" y="350" width="196" height="54" rx="10" fill="#F7F3FF"/><text x="752" y="374" text-anchor="middle" class="item"><tspan x="752">Real-time and</tspan><tspan x="752" dy="20">batch computation</tspan></text>
+      <rect x="654" y="420" width="196" height="54" rx="10" fill="#F7F3FF"/><text x="752" y="454" text-anchor="middle" class="item">Split and merge</text>
+      <rect x="654" y="490" width="196" height="54" rx="10" fill="#F7F3FF"/><text x="752" y="524" text-anchor="middle" class="item">Metric computation</text>
+      <rect x="654" y="560" width="196" height="54" rx="10" fill="#F7F3FF"/><text x="752" y="594" text-anchor="middle" class="item">UDF / UDAF / UDTF</text>
+
+      <rect x="928" y="280" width="196" height="54" rx="10" fill="#FFF8EF"/><text x="1026" y="314" text-anchor="middle" class="item">Elasticsearch / Doris</text>
+      <rect x="928" y="350" width="196" height="54" rx="10" fill="#FFF8EF"/><text x="1026" y="384" text-anchor="middle" class="item">HDFS / MySQL</text>
+      <rect x="928" y="420" width="196" height="54" rx="10" fill="#FFF8EF"/><text x="1026" y="454" text-anchor="middle" class="item">VictoriaMetrics</text>
+      <rect x="928" y="490" width="196" height="54" rx="10" fill="#FFF8EF"/><text x="1026" y="524" text-anchor="middle" class="item">Redis / Queue</text>
+      <rect x="928" y="560" width="196" height="54" rx="10" fill="#FFF8EF"/><text x="1026" y="584" text-anchor="middle" class="item"><tspan x="1026">Retention and</tspan><tspan x="1026" dy="20">field settings</tspan></text>
+
+      <rect x="1202" y="280" width="212" height="54" rx="10" fill="#F4F7FF"/><text x="1308" y="314" text-anchor="middle" class="item">Log search</text>
+      <rect x="1202" y="350" width="212" height="54" rx="10" fill="#F4F7FF"/><text x="1308" y="384" text-anchor="middle" class="item">Operational analytics</text>
+      <rect x="1202" y="420" width="212" height="54" rx="10" fill="#F4F7FF"/><text x="1308" y="454" text-anchor="middle" class="item">Metrics monitoring</text>
+      <rect x="1202" y="490" width="212" height="54" rx="10" fill="#F4F7FF"/><text x="1308" y="514" text-anchor="middle" class="item"><tspan x="1308">Visualization and</tspan><tspan x="1308" dy="20">downstream applications</tspan></text>
+      <rect x="1202" y="560" width="212" height="70" rx="12" fill="#F8FAFF" stroke="#6F8FD8" stroke-width="2" stroke-dasharray="8 6"/>
+      <text x="1308" y="591" text-anchor="middle" font-size="17" font-weight="700" fill="#4166B2">Data Services for AI</text>
+      <text x="1308" y="614" text-anchor="middle" class="small">Planned</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="58" y="742" width="1380" height="150" rx="20" fill="url(#head)"/>
+    </g>
+    <text x="92" y="786" class="gov-title">Governance and Operational Support</text>
+    <g>
+      <rect x="92" y="811" width="232" height="48" rx="12" fill="#FFFFFF" opacity="0.15"/>
+      <text x="208" y="842" text-anchor="middle" class="gov-item">Projects and permissions</text>
+      <rect x="346" y="811" width="232" height="48" rx="12" fill="#FFFFFF" opacity="0.15"/>
+      <text x="462" y="832" text-anchor="middle" class="gov-item"><tspan x="462">Compute and storage</tspan><tspan x="462" dy="17">resources</tspan></text>
+      <rect x="600" y="811" width="232" height="48" rx="12" fill="#FFFFFF" opacity="0.15"/>
+      <text x="716" y="832" text-anchor="middle" class="gov-item"><tspan x="716">Data lineage</tspan><tspan x="716" dy="17">and dependencies</tspan></text>
+      <rect x="854" y="811" width="232" height="48" rx="12" fill="#FFFFFF" opacity="0.15"/>
+      <text x="970" y="842" text-anchor="middle" class="gov-item">Alerts and notifications</text>
+      <rect x="1108" y="811" width="296" height="48" rx="12" fill="#FFFFFF" opacity="0.15"/>
+      <text x="1256" y="842" text-anchor="middle" class="gov-item">Logs, versions, and operation history</text>
+    </g>
+  </g>
+</svg>
