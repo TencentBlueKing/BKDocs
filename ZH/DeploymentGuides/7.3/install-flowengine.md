@@ -19,7 +19,9 @@ test -s "$INSTALL_DIR/saas/bk_flow_engine.tgz"
 
 ## 部署流程引擎
 
-在中控机执行：
+### 使用脚本部署
+
+首次部署前，确认中控机的 `python3` 可以导入 `cryptography.fernet`。在中控机执行：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
@@ -27,9 +29,34 @@ source "$HOME/.config/blueking/env.sh"
 bash "$INSTALL_DIR/blueking/scripts/setup_bkce7_saas.sh" deploy bk_flow_engine
 ```
 
-首次导入默认变量时，脚本在 `$INSTALL_DIR/saas/bk_flow_engine_secret.env` 保存回调密钥和模块间令牌。仅允许部署账号读写；若为已有应用且该文件缺失，先核对两个模块的原变量，不要通过重新生成密钥来续装。若安装包已导入但 `default` 模块配置失败，参见[流程引擎变量导入失败](troubles/deploy-saas.md#flow-engine-reserved-env)。
+脚本首次导入默认变量时，会生成一把回调密钥和两枚内部令牌，按下表的对应关系导入各模块，无需先在页面逐项填写。脚本默认把这些变量导入为「全部环境」，生成值保存在 `$INSTALL_DIR/saas/bk_flow_engine_secret.env`，新建文件权限为 `0600`。首次部署不要加 `--skip-default-env`。续跑时保留该文件；若应用已部署但文件缺失，先在开发者中心核对两个模块原有配置，不要通过重新生成密钥来续装。变量导入失败时，参见[流程引擎变量导入失败](troubles/deploy-saas.md#flow-engine-reserved-env)。
 
-也可按[SaaS 页面发布流程](manual-install-saas.md)在开发者中心上传同一个包。首次创建时确认应用 ID 为 `bk_flow_engine`；已创建时继续在原应用导入。切换至生产环境，选择与安装包匹配的版本，先发布 `default`，待部署记录显示成功，再发布 `default-engine`。两个模块都成功后，从生产环境的「访问」入口检查页面。
+### 在开发者中心部署
+
+1. 按[SaaS 页面发布流程](manual-install-saas.md#publish-saas-in-paas)上传安装包，确认应用 ID 为 `bk_flow_engine`。只上传安装包不会生成回调密钥或内部令牌。
+2. 发布前，在 [Linux 中控机](prepare-bkctrl.md)的终端用 `openssl` 生成一把回调密钥和两枚内部令牌。此时不需要先部署 BKFlow，不需要进入 Pod，也不需要安装 Python 包。使用脚本部署时会自动生成，无需手动执行这一步。
+
+   ```bash
+   # 第 1 行输出：两个模块共用的 Fernet 回调密钥
+   openssl rand -base64 32 | tr '/+' '_-'
+   # 第 2、3 行输出：依次为 default、default-engine 各自的内部令牌
+   openssl rand -hex 16
+   openssl rand -hex 16
+   ```
+
+   回调密钥为 44 个字符，复制时保留末尾的 `=`；两个内部令牌各为 32 个十六进制字符，取值应不同。不要将生成值粘贴到文档或共享日志。
+
+   在开发者中心的「模块配置 → 环境变量」中，分别选择 `default`（接口模块）和 `default-engine`（引擎模块），按下表添加**生产环境**变量，并标为敏感变量。
+
+   | 环境变量 | `default`（接口模块） | `default-engine`（引擎模块） |
+   | --- | --- | --- |
+   | `BKFLOW_DEFAULT_CALLBACK_KEY` | 第 1 行输出 | 与 `default` 相同的密钥 |
+   | `APP_INTERNAL_TOKEN` | 第 2 行输出 | 第 3 行输出 |
+   | `DEFAULT_ENGINE_APP_INTERNAL_TOKEN` | 第 3 行输出（引擎模块自己的令牌） | 不配置 |
+   | `INTERFACE_APP_INTERNAL_TOKEN` | 不配置 | 第 2 行输出（接口模块自己的令牌） |
+
+   正常情况下沿用 `BKFLOW_PLATFORM_API_MODE=apigw` 和 `BKFLOW_CREDENTIAL_CIPHER=AES` 的应用默认值，不必手动新增变量；模块互访和回调地址优先使用 PaaS 服务发现，只有默认地址不适用时才需要覆盖。
+3. 在「部署管理」选择生产环境和本次上传的版本。先发布 `default`，确认成功后再发布 `default-engine`。两个模块均发布成功后，从生产环境的「访问」入口打开应用，运行一条测试流程，确认任务能提交到引擎并返回执行结果。
 
 ## 授权
 

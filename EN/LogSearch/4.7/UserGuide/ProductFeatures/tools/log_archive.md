@@ -1,110 +1,90 @@
-# Log archive
+# BlueKing Log Platform
 
+Console entry: Go to BKLog
 
-Log archiving is a function that permanently stores logs. When you need to view the logs, you can trace back from the archived logs on demand. After the query is completed, the decompressed archived logs can be destroyed. Although ES supports hot and cold storage, historical logs are not queried frequently and are only queried when needed. For example, they are queried only once every six months during an audit. This will cause huge waste and it is very uneconomical to use ES cold storage. , we should use cheaper storage.
+For access permissions, apply for the target business permissions in BlueKing IAM (Permission Center).
 
-BKLog supports three ways of archiving logs to COS, HDFS, and local storage. Logs can be kept for months, years, or even decades. Therefore, the dilemma of insufficient ES storage for a long time can be solved.
+# Log Archiving
 
+Log Archiving provides durable, long-term storage for logs. When historical logs need to be inspected, you can restore them on demand from the archive and discard the restored data once querying is finished. Although Elasticsearch supports hot-cold tiering, historical logs are rarely queried—for example, only once every six months during an audit. Keeping them in ES cold storage is cost-ineffective, so offloading them to cheaper storage is a much better choice.
 
+BKLog supports archiving logs to three storage backends: **COS, HDFS, and local storage**, allowing logs to be retained for months, years, or even decades and solving long-term ES storage capacity constraints.
 
-## Steps for usage
+# Workflow
 
-The steps to use this function are as follows:
+Using Log Archiving involves three steps:
 
-1. Create an archive warehouse: a place to store archive logs
-2. Create an archive: archive the log index on demand
-3. Backtracking data: Decompress and extract archived data by specifying an index and a specified time range.
+**1. Create an Archive Repository**: Configure the storage destination for archived logs.
 
-## Data life cycle
+**2. Create an Archive**: Archive selected log indexes as needed.
 
-The storage of ES is divided into hot and cold data, or only hot data. Log archiving is to archive and store the expired logs. Its life cycle is shown in the figure below
+**3. Restore Data**: Select an archived index and time range to decompress and extract logs back into ES for querying.
 
-![](media/16620185864856.jpg)
+# Data Lifecycle
 
+ES storage can be configured with hot-cold tiering or hot storage only. Log Archiving dumps logs after they expire in ES. The lifecycle is illustrated below:
 
+![Log Archiving Data Lifecycle](media/archive_lifecycle.jpg)
 
-## Create archive warehouse
+# Creating an Archive Repository
 
-### 1. HDFS warehouse access
+## 1. HDFS Repository
 
-The ES cluster needs to install the HDFS plug-in https://www.elastic.co/guide/en/elasticsearch/plugins/current/repository-hdfs.html
+> The ES cluster must have the HDFS repository plugin installed: [https://www.elastic.co/guide/en/elasticsearch/plugins/current/repository-hdfs.html](https://www.elastic.co/guide/en/elasticsearch/plugins/current/repository-hdfs.html)
 
-How to obtain hdfs
+How to obtain HDFS storage:
 
-* Dedicated team within the company
-* Tencent Cloud HDFS https://cloud.tencent.com/product/chdfs
-* Self-built HDFS https://hadoop.apache.org/docs/r1.2.1/hdfs_design.html
+- Contact your organization's storage or O&M team to obtain an HDFS cluster endpoint.
+- Tencent Cloud CHDFS: [https://cloud.tencent.com/product/chdfs](https://cloud.tencent.com/product/chdfs)
+- Self-hosted HDFS: [https://hadoop.apache.org/docs/r1.2.1/hdfs_design.html](https://hadoop.apache.org/docs/r1.2.1/hdfs_design.html)
 
-Obtain the final HDFS uri address through the above method. For example: `"hdfs://<host>:<port>/"`
+Obtain the final HDFS URI, for example: `"hdfs://<host>:<port>/"`.
 
-If kerberos is configured, the following configuration is required
+> If Kerberos authentication is enabled, complete the following additional configuration:  
+> 1. Create a Kerberos principal for Elasticsearch in HDFS and export its corresponding keytab file.  
+> 2. Place the keytab file in the corresponding directory on every ES node.  
+> 3. Specify the keytab's principal when configuring the snapshot repository.
 
-Configuration method
+![BKLog Archive Repository (English)](media/en_17_manage_archive_store.png)
 
-1. Users need to create a principal for es in the kerberos set up in hdfs, and then export the corresponding keytab file
-2. Put the keytab in the directory corresponding to each node of es.
-3. Then you need to fill in the principal corresponding to the keytab when configuring the snapshot warehouse.
+## 2. COS Repository
 
-![](media/16620186915419.jpg)
+> COS is only supported on Tencent Cloud ES or ES clusters with the Tencent Cloud COS repository plugin installed.
 
+Go to the Tencent Cloud COS console to create or retrieve bucket details.
+COS repository parameters:
 
-### 2. COS warehouse access
+> `appid`: the numeric suffix after the hyphen (`-`) in the Tencent Cloud COS bucket name.  
+> `bucket`: the string prefix before the hyphen (`-`) in the COS bucket name.
 
-> cos can only be used with Tencent Cloud ES or ES clusters with the Tencent Cloud COS plug-in installed.
+![BKLog Archive Repository (English)](media/en_17_manage_archive_store.png)
 
+# Creating an Archive
 
-cos warehouse configuration
+## Go to the Archive List page and click **Archive**
 
-> appid Tencent Cloud COS bucket name-the number after it
-> bucket is the letter in front of -
+![BKLog Archive List (English)](media/en_18_manage_archive_list.png)
 
-![](media/16620187415730.jpg)
+## Complete the Archive configuration
 
-### 3. Shared directory
+![Configure Log Archiving](media/en_18_manage_archive_list.png)
 
-Some local devices can mount network disks or other devices.
+# Archive Restoration
 
+## Create a Restoration Task to Query Archived Data
 
+Go to the **Restore** page and click **Restore**:
 
-## Create archive
+![BKLog Archive Restore (English)](media/en_19_manage_archive_restore.png)
 
-Enter the archive list page and click Archive
+**Archive Item**: The archived Collection Item.
 
-![](media/16620188034116.jpg)
+**Time Range**: The time window to restore. For example, restoring logs from `2021-10-01` to `2021-10-31` decompresses all archived data within that period.
 
+**Retention Period**: Restored logs are written back into ES for querying. For example, if set to 2 days, the restored logs are automatically deleted 2 days after restoration.
 
-Configuration archive
+**Notification Recipients**: Users who receive an email notification once restoration completes.
 
-![](media/16620188182376.jpg)
+An example is shown below:
 
-
-Complete archiving
-
-![](media/16620188257757.jpg)
-
-
-## Archive traceback
-
-### Create a traceback to retrieve archived data
-
-Enter the traceback page and click traceback
-
-![](media/16620188717887.jpg)
-
-
-Configure traceback
-
-![](media/16620188792260.jpg)
-
-
-*Archived items: Archived collection items
-
-* Time range: refers to the time range that needs to be traced back. For example, if you query the logs from 2021-10-01 to 1021-10-31, all the data during this period will be decompressed.
-
-* Expiration time: The logs decompressed from the archive will be written to ES query. If they need to be retained for 2 days, the decompressed logs will be automatically deleted after 2 days of decompression and storage.
-
-*Result Notifier: After the archiving review is completed, an email will be sent to notify the completion
-
-The schematic diagram is as follows
-
-![](media/16620189391989.jpg)
+![BKLog Archive Restore (English)](media/en_19_manage_archive_restore.png)

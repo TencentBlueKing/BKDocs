@@ -1,6 +1,6 @@
 # Summary
 
-## BK-Base
+## BKBase
 * [产品公告](https://bk.tencent.com/s-mart/community)
 * [产品简介](UserGuide/Introduction/What-is-BKBase.md)
 * [术语解释](UserGuide/Introduction/Terms.md)

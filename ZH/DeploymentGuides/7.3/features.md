@@ -153,12 +153,6 @@
 
 两个默认值相同，但代表不同对象。API 网关的 `BCS_CLUSTER_BK_BIZ_ID`、监控平台的 `monitor.config.defaultBkBizID`、日志平台的 `BKAPP_BLUEKING_BK_BIZ_ID` 使用**业务 ID**；保留给监控调用的 `bk-nodeman` 后端参数 `config.bluekingBizId` 实际使用**业务集 ID**。使用默认模板无需手填；复用自定义配置时，应按字段含义填写 7.3 环境中的实际 ID。
 
-<a id="kms"></a>
-
-## 可选的密钥管理服务
-
-如需使用 BK-KMS，请在首次准备凭据前设置 `kms.enabled: true`。安装时先准备 OpenBao 和 External Secrets Operator，再启动 BK-KMS；API 网关就绪后完成注册。已接入的组件通过 Kubernetes Secret 获取运行凭据，中控机仍需妥善保存部署凭据、初始化和解封材料。启用范围、分步命令和验收方法见[部署密钥管理服务](kms.md)。
-
 <a id="saas-and-notifications"></a>
 <a id="saas-deployment"></a>
 

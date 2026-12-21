@@ -33,7 +33,7 @@ cd "$INSTALL_DIR/blueking"
 bash scripts/sync_db_users.sh --mysql --module bkfara --dry-run
 ```
 
-三个服务的迁移配置默认使用同一组 `bkfara.mysql` 凭据；未启用 KMS 时，默认运行配置也使用该组凭据。需要分离迁移和运行账号时，按配套 Chart 的约定为各自数据库授权，在 `environments/default/bkfara-custom-values.yaml.gotmpl` 的各服务项下合并 `credentials.runtime.mysql_user` 和 `credentials.runtime.mysql_password`，并核对迁移账号的权限。启用 KMS 时，默认模板不再填入这一组运行配置，须核对实际 Chart 的运行凭据来源；基础后台的 KMS 验收不覆盖 BKFara。保留文件中已有的空间 ID、Redis 配置和其他字段；含凭据的文件只在中控机受控保存，不提交到仓库。
+默认配置中，三个服务的迁移和运行均使用 `bkfara.mysql` 凭据。需要分离迁移和运行账号时，按配套 Chart 的约定为各自数据库授权，在 `environments/default/bkfara-custom-values.yaml.gotmpl` 的各服务项下合并 `credentials.runtime.mysql_user` 和 `credentials.runtime.mysql_password`，并核对迁移账号的权限。保留文件中已有的空间 ID、Redis 配置和其他字段；含凭据的文件只在中控机受控保存，不提交到仓库。
 
 ## 配置集群内 DNS
 

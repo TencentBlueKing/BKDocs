@@ -1,86 +1,112 @@
-# Collect access
+# Line Log Collection
 
-Log collection is to collect logs to the server through real-time streaming through the log service's own link, and the agent-side filtering and server-side field extraction functions can also be run during the collection process, which can quickly format the logs. need.
+A **Line Log** is a text log in which **each single line represents one complete log record** (such as Nginx access logs or standard service logs). If your logs contain multi-line stack traces or pretty-printed JSON, see [Multiline Log Collection](fullregex_log_collection.md).
 
-## Collection workflow
+---
 
+## I. Collection Workflow
 
-![-w2020](media/15774222247800.jpg)
+Onboarding a Line Log in BlueKing Log Platform (BKLog) takes 4 core steps:
 
-## Create new collection
+1. **Select Index Set Category**: Specify the log source type (Host Log, Windows Events, Container File / Standard Output, or Third-Party Logs).
+2. **Configure & Deploy Collection**: Set target hosts/topology, log paths (with wildcards and path blacklists), character encoding, filter rules, and the reporting pipeline. The platform automatically pushes the configuration to target hosts via Node Management (BK-Nodeman).
+3. **Field Extraction (Log Parsing)**: Optionally parse unstructured logs into structured fields (supporting JSON, Delimiter, Regular Expression, and Grok patterns) and configure tokenization delimiters.
+4. **Storage Configuration**: Select a Shared Cluster or Dedicated ES Cluster (supporting ES / Doris), configure the index name, Retention Period, and Replicas, and save to view logs in **Explore**.
 
-**Function location**: Navigation → Management → Data Access → Collection Access → New
+---
 
-**Steps**:
+## II. Create a Collection Item
 
-* (1) Collection configuration
-* (2) Collection and distribution
-* (3) Field extraction & storage
-* (4) Complete
+### 1. Open the Log Collection Workspace
 
-### Collection configuration
+Log in to BlueKing Log Platform, click **Manage** in the top navigation bar → **Ingestion → Log Collection** in the left menu to enter the collection workspace. Click **+ Collection Item** to start creating a new collection task.
 
+![BKLog Collection Items & Index Sets (English)](media/en_09_manage_collection_list.png)
 
-![](media/16619240633082.jpg)
+### 2. Select Index Set Category (Step 1)
 
-Log type description
+On the **Index Set Category** page, ingestion methods are grouped into three source categories:
 
-*Physical environment
-     *Linux
-         * Line log: suitable for collecting single line logs
-         * Segment log: suitable for collecting multi-line logs, such as stack error reports, etc.
-     * Windows
-         * win event log: collect Windows system logs
-         * Line log: suitable for collecting single line logs
-         * Segment log: suitable for collecting multi-line logs, such as stack error reports, etc.
-* Container environment
-     * Based on Pod collection
-     * Based on standard output collection
-     * Based on Container collection
+- **Host Collection**: `Host Log` (file collection on Linux / Windows physical machines and VMs), `Windows Events Log`.
+- **Container Collection**: `File Collection`, `Standard Output` (BCS / K8s container logs).
+- **Third-Party Logs**: `BKBase Log Ingestion`, `Third-Party ES Log Ingestion`, `Custom Reporting Log`.
 
-    
-Select goal description
+For Line Log collection, **Host Log** is selected by default. Click **Next**.
 
-![](media/16619242293051.jpg)
+![BKLog New Collection Item Wizard (English)](media/en_10_manage_collection_wizard.png)
 
-* Dynamic topology: IP changes under the topology, automatically updating the collection target
-* Static topology: Only the first collection target is maintained. If the IP changes under the topology, the collection target will not be updated.
-* Service template: Collect from the service template of CMDB
-* Cluster template: Collect from the cluster template of CMDB
-* Custom input: IP can be entered
-     
-> Note: Only one type can be used at the same time and cannot be mixed.
-     
+---
 
-Log path:
+## III. Configure Collection Settings (Step 2)
 
-* The log is an absolute path and log rotation
-* Can support wildcard mode, see [Common Wildcard Characters](./wildcard.md) for details
-* Can support multiple log files
+### 1. Basic Info & Source Log Info
 
-Log content filtering:
+Fill in the fields on the **Collection Configuration** page as needed:
 
-* Support include method
-* Supports filtering by strings and delimiters
+- **Basic Info**:
+  - **Collection Name**: A recognizable Chinese or English display name for the service.
+  - **Data Name**: Used to generate the underlying index and BKBase data source; supports only letters, digits, and underscores (5–50 characters), and must be unique within the same business.
+  - **Index Sets**: Optionally assign this Collection Item to an existing Index Set for unified cross-item search (see [Index Set Management](index_set_management.md)).
+  - **Description**: Additional notes such as log purpose and owner.
+- **Source Log Info**:
+  - **Log Type**: Select **Line Log**.
+  - **Collection Target**: Click **+ Select Target** to specify the hosts or topology nodes to receive the collection task.
+  - **Log Path**: Enter the absolute path to the log files. Click `+` to add multiple paths; standard wildcards are supported (see [Wildcard Guide](wildcard.md) for syntax details). Expand **Path Blacklist** to exclude unwanted files using regular expressions (for example, `.*\.gz$` to exclude historical compressed archives).
+  - **Character Encoding**: Defaults to `UTF-8`. For Chinese Windows environments, select `GBK` / `GB18030` or another encoding matching the source logs.
+  - **Collection Scope**:
+    - `Collect new logs after deployment only` (Recommended): Starts incremental collection from the end of the file once deployed, avoiding bandwidth saturation and ES write spikes from large historical files.
+    - `Collect full logs`: Reads all historical content from the beginning of matched files.
 
-Log link:
+![BKLog New Collection Item Wizard (English)](media/en_10_manage_collection_wizard.png)
 
-* Transfer logs and storage nearby, please see [Link Management](../resource-management/data_link_management.md) for details
+### 2. Select Collection Targets
 
-### Collection and delivery
+Clicking **+ Select Target** opens the unified BlueKing **IP Selector**, which supports 6 target selection modes:
 
-> Note: The asynchronous execution is still continuing after leaving the current collection, but the storage setting has not been completed, so the storage of the third step has not been completed after 24 hours, and the collection task will be forcibly deactivated.
+| Selection Mode | Description & Applicable Scenarios |
+| --- | --- |
+| **Static Topology** | Select specific host IPs from the CMDB business topology tree; suitable for fixed machines or temporary troubleshooting |
+| **Dynamic Topology** (Recommended) | Bind to Set/Module nodes so collection configs are automatically deployed or removed as hosts scale in or out |
+| **Dynamic Group** | Reuse dynamic grouping rules defined in CMDB to automatically match target hosts |
+| **Service Template / Set Template** | Batch-select standardized service nodes by template; ideal for large-scale standardized businesses |
+| **Manual Input** | Paste IPv4 / IPv6 lists directly to quickly target specific hosts |
 
-![-w2020](media/15774268164786.jpg)
+> Tip: The BlueKing Agent status on target hosts must be **Normal** for collection configs to be deployed and logs to be reported successfully.
 
-### Field extraction
+![BKLog New Collection Item Wizard (English)](media/en_10_manage_collection_wizard.png)
 
-Optional item, applicable to scenarios where logs need to be formatted and logs need to be aggregated and dimensionally monitored.
+### 3. Log Filtering, Device Metadata & Pipeline Configuration
 
-For specific usage, see [Field Extraction](./log_simple_format.md)
+Scroll down to configure the following advanced options:
 
-### Storage
+- **Log Filtering**: When enabled, only logs matching the filter rules are retained; non-matching logs are dropped directly on the collector side, significantly reducing transmission and storage costs. Supports **String Filtering** (combining include/exclude conditions) and **Delimiter Filtering** (matching by specific columns).
+- **Device Metadata**: When enabled, automatically attaches CMDB metadata fields from the host to each log entry, making it easy to aggregate and analyze by business attributes.
+- **Data Pipeline**: Select the log reporting pipeline (uses the platform's default available pipeline; if your business has a dedicated pipeline, select it from the dropdown).
 
-The index name where the collected data is stored will be used in the index set.
+![BKLog New Collection Item Wizard (English)](media/en_10_manage_collection_wizard.png)
 
-![-w2020](media/15774271280504.jpg)
+Click **Next**. The platform automatically pushes the collection task to target hosts and advances to **Field Extraction** once deployment completes and sample logs arrive.
+
+---
+
+## IV. Field Extraction (Step 3)
+
+If your raw logs follow a consistent structure (JSON, Delimiter, Regular Expression, or Grok), we recommend extracting key values into structured fields during **Field Extraction** so you can run precise filters, statistical aggregations, and dashboards in Explore.
+
+- If structured parsing is not needed yet, turn off the parsing toggle and proceed to the next step (full-text search remains available).
+- For complete parsing rules and tokenization settings, see [Field Extraction / Log Parsing](../log-analysis/log_simple_format.md), [Parsing Templates](../log-analysis/analysis_template.md), and [Custom Tokenization & Case Sensitivity](../log-analysis/customize_analyzer.md).
+
+---
+
+## V. Storage Configuration (Step 4)
+
+On the **Storage** page, choose the target storage cluster and confirm index parameters:
+
+- **Cluster Selection**: Supports **ES Clusters** and **Doris Clusters**, divided into:
+  - **Shared Cluster**: Public cluster provided by the platform by default; suitable for testing or quick onboarding with small-to-medium log volumes.
+  - **Dedicated ES Cluster**: Exclusive cluster hosted for a specific business; ideal for high-volume writes or mission-critical production services. Clusters can be switched smoothly at any time without losing historical data (see Dedicated ES Integration and How to Switch to a Dedicated ES Cluster).
+- **Storage Info**: Confirm the generated ES **Index Name** (defaults to `{bk_biz_id}_bklog_{data_name}`) and configure **Retention Period**, **Replicas**, **Shards**, and other parameters as needed.
+
+![BKLog ES Cluster Management (English)](media/en_22_manage_es_cluster.png)
+
+Click **Submit** to finish setup. You can then click **Explore** on the right side of the task in the Collection Item list to open the [Explore](../data-visualization/query_log.md) page and view real-time reported logs.

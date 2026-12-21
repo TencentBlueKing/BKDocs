@@ -1,30 +1,36 @@
-# Product Introduction
+# Product Overview
 
-The log system is a log product designed to solve the difficulties of log collection and query under distributed architecture. It is based on the industry's mainstream full-text search engine and uses BlueKing's exclusive Agent to collect logs and provide a variety of scenario-based collection and query functions. .
+BlueKing Log Platform (BKLog) is a log management solution designed to address the challenges of collecting and querying logs in distributed architectures. Built on industry-leading full-text search engines and powered by BlueKing's dedicated agent for log collection, it provides scenario-based log collection and search capabilities.
 
+## Core Advantages
 
-## core advantages
-
-- Powerful log query
-- Live logs and log context
+- Powerful log search capabilities
+- Real-time logs and log context
 - Simple and easy-to-use log collection
 - Visual log field extraction
--Support third-party ES access
-- Log keyword alarms and log aggregation alarms
--Support container log collection
-- Support log clustering
-- Support ES data source access and management
+- Support for third-party ES integration
+- Log keyword alerting and log aggregation alerting
+- Support for container log collection
+- Support for log clustering
+- Support for ES data source integration and management
 
-## work process
+## Workflow
 
-![-w2021](media/16238128949405.jpg)
+![](media/27279495.png)
 
-
-<center>BKLog workflow [simplified version]</center>
+<center>BKLog Workflow [Simplified]</center>
 
 ## Architecture
 
+![](media/27279496.png)
 
-![-w2021](media/16105970600853.jpg)
+<center>Complete BKLog Product Capabilities</center>
 
-<center>Complete BKLog product functions</center>
+## Documentation Guide
+
+- [Log Ingestion](../ProductFeatures/integrations-logs/README.md)
+- [Log Parsing & Governance](../ProductFeatures/log-analysis/README.md)
+- [Standard Log Search (Overview)](../ProductFeatures/data-visualization/query_log.md)
+- [Log Clustering Overview](../ProductFeatures/log-clustering/overview.md)
+- [Alerts, Subscriptions & Extraction](../ProductFeatures/alerts-and-tools/README.md)
+- [Log Archiving](../ProductFeatures/tools/log_archive.md)

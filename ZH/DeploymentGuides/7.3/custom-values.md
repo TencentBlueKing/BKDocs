@@ -55,7 +55,6 @@ bkdl-7-devel.sh -r latest cert
 | 文件或模板 | 用途 |
 | --- | --- |
 | `base-storage.yaml.gotmpl` | 基础存储服务的 release 清单。 |
-| `base-kms.yaml.gotmpl` | 可选的 OpenBao、External Secrets Operator 和 BK-KMS，通过 `scripts/kms_ops.sh` 分阶段部署。 |
 | `base-blueking.yaml.gotmpl` | 基础后台按批次安装，节点管理使用独立批次。 |
 | `00-*.yaml.gotmpl`、`03-*.yaml.gotmpl` 等 | 独立部署的基础设施与扩展产品。运行时使用各产品页指定的模板。 |
 | `environments/default/values.yaml`、`version.yaml` | 发布包提供的默认配置和版本清单，作为查看依据。 |
@@ -93,8 +92,6 @@ bkDomainScheme: http
 
 ## 准备凭据（生成加密配置）
 
-如需[启用密钥管理服务（KMS）](kms.md#enable-kms)，请在首次执行 `--init` **之前**配置 `kms.enabled: true`。凭据脚本按此开关准备相应模块的凭据。默认关闭，沿用本地凭据方式。
-
 在中控机确认当前 kubeconfig 指向目标集群，再从 `$INSTALL_DIR/blueking` 执行。作业平台 TLS 材料的生成与校验使用 `default` 命名空间中的临时 `keytool` Pod，不要求预先创建 `blueking` 命名空间，也不会改变应用部署的命名空间。
 
 ```bash
@@ -116,7 +113,7 @@ bkDomainScheme: http
 | `app_secret.yaml` | 蓝鲸应用的 `app_secret` |
 | `bkapigateway_builtin_keypair.yaml` | 网关各自的 RSA 密钥对 |
 
-脚本依据 `scripts/credential-references.yaml` 准备各模块使用的数据库账号与密码。部署对应 release 时，`presync` 钩子调用 `scripts/sync_db_users.sh` 建库或同步用户及授权。请保留原有账号配置，避免把数据库管理密码填入各模块。KMS 业务密钥、OpenBao 初始化材料、GSE 证书和 PaaS 集群访问令牌另行准备。
+脚本依据 `scripts/credential-references.yaml` 准备各模块使用的数据库账号与密码。部署对应 release 时，`presync` 钩子调用 `scripts/sync_db_users.sh` 建库或同步用户及授权。请保留原有账号配置，避免把数据库管理密码填入各模块。GSE 证书和 PaaS 集群访问令牌另行准备。
 
 脚本不创建可登录桌面的管理员账户，也不生成 `~/.config/blueking/env.sh`；账号初始化及变量文件的处理见[初始化平台管理员](manual-install-bkce.md#init-admin)。生成文件权限为 `0600`，请加密备份，不要提交代码库或在工单里粘贴其内容。外部存储需要显式提供连接凭据时，先按[存储服务](storage-services.md)配置并统一校验。
 

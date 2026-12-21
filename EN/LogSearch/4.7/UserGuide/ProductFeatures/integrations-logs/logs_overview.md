@@ -1,35 +1,32 @@
-# Overview of log data access
+# Log Ingestion Overview
 
+BlueKing Log Platform (BKLog) supports multiple log ingestion methods, each tailored to specific scenarios and feature sets. Overall, there are four major categories of ingestion methods.
 
-There are many ways to access log data, and each method has its corresponding scenarios and corresponding functions. There are four major types of access methods in total.
+## Category 1: Collection & Reporting from Source Logs
 
+Collecting and reporting logs directly from their source provides the most complete set of log capabilities and unlocks all platform features.
 
-## Category 1: Collect and report from source logs
+* Environments: Physical/VM environments, container environments
+* Log formats: Line Log, Multiline Log, Windows Event, K8s Event
+* Ingestion methods: Collector-based collection, Push reporting
+* Log processing: Log Parsing, Log Clustering
+* Storage management: Log index management, hot/cold data tiering
+* Log consumption: Log Search (Explore), Log Archiving, Log Extraction, Log Alerting, Log Visualization
 
-Collecting and reporting logs from the source is the most complete logging capability and has all logging functions.
+## Category 2: Ingestion from Existing ES Storage
 
-* Environment: physical environment, container environment
-* Log format: Line log, segment log, Windows Event, K8s Event
-* Access method: Collector collection, Push reporting
-* Log processing: log cleaning, log clustering
-* Storage management: log index management, hot and cold data management
-* Log consumption: log retrieval, log archiving, log extraction, log alarm, log visualization
+If logs have already been collected into Elasticsearch (ES) storage by other tools, you can connect the ES storage source directly to use them in BKLog.
 
+* Log consumption: Log Search (Explore), Log Visualization, Log Alerting
 
-## Category 2: Access from ES storage
+## Category 3: Ingestion from BKBase
 
-The logs have been collected into ES storage by other tools, directly connected to the ES storage source, and used in the logs.
+BKBase also provides log ingestion capabilities that cover most standard log collection needs and uses the same log collector as BKLog.
 
-* Log consumption: log retrieval, log visualization, log alarm
+Compared with BKLog, BKBase offers advanced log parsing capabilities, and parsing configurations can be switched between BKLog and BKBase.
 
-## Category 3: Access from computing platform
+However, BKBase covers fewer ingestion scenarios—for example, it lacks container logs, Windows Events, and push reporting.
 
-The BlueKing computing platform also has log access capabilities, meeting most log collection capabilities, and uses the same log collector as BKLog.
+## Category 4: Custom Reporting
 
-Compared with BKLog, it has advanced log cleaning capabilities, and cleaning between BKLog and computing platforms can be switched.
-
-The computing platform will have fewer data access scenarios, such as the lack of container logs, windows events, push reporting, etc.
-
-## Category 4: Custom reporting
-
-Report through the yaml configuration file of K8s and the OTel SDK.
+Logs can be reported via Kubernetes YAML configuration files or via OpenTelemetry (OTel) SDKs.

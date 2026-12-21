@@ -21,8 +21,6 @@ bkItsmUrl: "{{ .Values.bkDomainScheme }}://apps.{{ .Values.domain.bkDomain }}/cw
 
 可先执行 `helmfile -f base-blueking.yaml.gotmpl list` 查看本次部署包中的 release 和分层。失败后从出错的步骤接续，不要重新生成已生效的凭据。
 
-如在准备凭据前启用了 KMS，请先[部署 OpenBao、ESO 和 BK-KMS](kms.md#install-kms)。确认依赖和服务检查通过后，再开始第 1 层。默认未启用 KMS 时跳过此步。
-
 <a id="first-layer"></a>
 
 ### 部署第 1 层：制品库、认证服务和 API 网关（`seq=first`）
@@ -105,7 +103,7 @@ helmfile -f base-blueking.yaml.gotmpl -l name=bk-apigateway sync
 kubectl -n blueking rollout status deploy/bk-apigateway-dashboard --timeout=300s
 ```
 
-启用 KMS 时，按第 1 层的 Job 检查命令重新核对**本次**网关的两个 Job，再[同步 BK-KMS 网关](kms.md#sync-kms-apigw)。发布检查通过后再继续。
+按第 1 层的 Job 检查命令，重新核对**本次**网关 release 的后置迁移和内置网关同步 Job。两个 Job 均成功后再继续。
 
 <a id="third-layer"></a>
 
@@ -189,7 +187,7 @@ helm -n blueking status bk-job
 kubectl -n blueking get pods,jobs,ingress
 ```
 
-确认作业平台 release 为 `deployed`、工作负载就绪。启用 KMS 时还要[检查服务和业务凭据](kms.md#verify-kms)。然后配置用户侧 DNS、初始化平台管理员，登录后验证业务访问。
+确认作业平台 release 为 `deployed`、工作负载就绪。然后配置用户侧 DNS、初始化平台管理员，登录后验证业务访问。
 
 ## <a id="hosts-in-user-pc"></a>配置用户侧的 DNS
 

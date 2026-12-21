@@ -4,7 +4,7 @@
 
 > **提示**
 >
-> 如果部署 AIDev 并使用流程类智能体，必须先完成本文档；否则 AIDev 的流程相关功能不可用，初始化 AIDev 租户时也会跳过流程相关部分。
+> 如果部署 AIDev 并使用流程类智能体，必须先完成本文档；否则 AIDev 的流程相关功能不可用，初始化 AIDev 时也会跳过流程相关部分。
 
 ## 在中控机使用脚本部署
 
@@ -86,7 +86,7 @@ source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端�
 
 ```bash
 cd $INSTALL_DIR/blueking/  # 进入工作目录
-./scripts/bk-flow-space-init.sh -t system
+./scripts/bk-flow-space-init.sh
 ```
 
 成功时 stdout 输出一个 JSON 对象，取 `space_id` 即可：
@@ -95,13 +95,12 @@ cd $INSTALL_DIR/blueking/  # 进入工作目录
 {
   "space_id": 3,
   "space_name": "bkfara",
-  "tenant_id": "system",
+  "tenant_id": "default",
   "app_code": "bk_fara",
   "platform_url": "https://bkfara.example.com",
-  "created": true,
+  "env_var": "BKFLOW_DEFAULT_SPACE_ID",
   "bkfara_extra_env": {
-    "BKFLOW_SDK_DEFAULT_SPACE_ID": "3",
-    "BKFLOW_TENANT_SPACE_MAP": "{\"system\":\"3\"}"
+    "BKFLOW_SDK_DEFAULT_SPACE_ID": "3"
   }
 }
 ```
@@ -109,14 +108,14 @@ cd $INSTALL_DIR/blueking/  # 进入工作目录
 取值示例：
 
 ```bash
-BKFLOW_SPACE_ID=$(./scripts/bk-flow-space-init.sh -t system | jq -r '.space_id')
+BKFLOW_SPACE_ID=$(./scripts/bk-flow-space-init.sh | jq -r '.space_id')
 echo "$BKFLOW_SPACE_ID"
 ```
 
 也可以让脚本直接把结果合并进 bkfara 的自定义 values（等价于 [部署分析处置平台](./install-bkfara.md#自定义配置) 里的 `yq` 步骤）：
 
 ```bash
-./scripts/bk-flow-space-init.sh -t system --write
+./scripts/bk-flow-space-init.sh --write
 ```
 
 >**提示**
@@ -124,7 +123,7 @@ echo "$BKFLOW_SPACE_ID"
 >* 空间名在流程引擎内全局唯一（上限 32 字符）。重复执行时脚本会识别「已存在」，并从集群内查回原空间 ID，不会重复建空间。
 >* 空间默认绑定 `bk_fara` 应用——空间下的资源只有该应用能操作。
 >* 空间平台地址默认取 `https://bkfara.<domain.bkDomain>`，域名读自 `environments/default/custom.yaml`（其次 `values.yaml`）的 `domain.bkDomain`，无需手工填；需要指向其他地址时用 `-u` 覆盖。
->* 脚本会给请求带上 `X-Bk-Tenant-Id`（默认 `system`），并通过 `bk-apigateway-dashboard` Pod 发起调用，中控机无需外网访问。
+>* 脚本通过 `bk-apigateway-dashboard` Pod 发起调用，中控机无需外网访问。
 >* 若返回权限不足，说明 `bk_fara` 尚未获得 `bk-flow-engine` 网关 `create_space` 接口的授权，需先用 `./scripts/bk-apigw-grant-api.sh` 补齐。
 >* 只想在脚本/流水线里复现某个已知 ID：`./scripts/bk-flow-space-init.sh --space-id 3`（不创建，只回显）。
 
@@ -134,6 +133,6 @@ echo "$BKFLOW_SPACE_ID"
 
 # 使用流程引擎服务
 
-* [产品简介](../../BKFlow/1.8/UserGuide/Introduce/introduce.md)
-* [快速入门](../../BKFlow/1.8/UserGuide/QuickStart/quick_start.md)
-* [系统接入](../../BKFlow/1.8/UserGuide/SystemAccess/system_access.md)
+* [产品简介](../../../BKFlow/1.8/UserGuide/Introduce/introduce.md)
+* [快速入门](../../../BKFlow/1.8/UserGuide/QuickStart/quick_start.md)
+* [系统接入](../../../BKFlow/1.8/UserGuide/SystemAccess/system_access.md)

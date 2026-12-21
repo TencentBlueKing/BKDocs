@@ -32,8 +32,6 @@ bkDomainScheme: http
 
 若制品库使用只能挂载到单个节点的云盘，先按[制品库共享单节点读写卷](storage-services.md#bkrepo-rwo)配置组件调度。
 
-如需启用密钥管理服务（KMS），请在首次快装前按[启用 KMS](kms.md#enable-kms)核对配套 Chart，并将 `kms.enabled: true` 合并到上面的配置文件。默认不启用。
-
 在中控机可先执行以下只读命令，确认目标集群、节点、默认存储类和命名空间内的 release：
 
 ```bash
@@ -73,13 +71,13 @@ cd "$INSTALL_DIR/blueking" &&
 
 1. **准备部署凭据。** 调用 `prepare_credentials.sh` 生成并校验凭据，包括服务虚拟用户登录名，以及平台管理员的随机登录名和初始密码。
 2. **准备平台入口和集群访问。** 配置平台入口和集群内 DNS。为 `blueking/bk-paasengine` 绑定集群管理员权限并准备长期访问令牌。安装前请核对集群授权范围，保护好 `paas3_initial_cluster.yaml`。
-3. **检查默认存储类并部署基础存储。** 使用内置 `localpv` 时，确认 `local-storage` 对应的 PV 已处于 `Available`（可用）或 `Bound`（已绑定）状态。若未发现卷，请检查节点挂载点和 `kube-system` 命名空间中的 provisioner。
-4. **分四批部署基础后台。** 启用 KMS 时，脚本在第一批前安装 OpenBao、External Secrets Operator 和 BK-KMS，暂缓同步 BK-KMS 网关。第一批完成后，脚本检查网关后置迁移和内置网关同步，核对 `bkiam` 公钥。第二批就绪后，脚本创建服务虚拟用户、启用网关与权限中心 4.0 的对接，重新同步网关。启用 KMS 时还会补同步 BK-KMS 网关，然后继续部署第三、四批。
+3. **准备默认存储类并部署基础存储。** 已有唯一默认 StorageClass 时复用；没有默认类时，由配套快装脚本安装内置 `localpv`。使用内置 `localpv` 时，脚本等待 `local-storage` 出现 `Available`（可用）或 `Bound`（已绑定）的 PV。若等待超时，请检查节点挂载点和 `kube-system` 命名空间中的 provisioner。
+4. **分四批部署基础后台。** 第一批完成后，脚本根据当前网关 release 检查后置迁移和内置网关同步 Job，并核对 `bkiam` 公钥。续跑时，仅在复用网关且对应 Job 已不存在的情况下跳过等待。第二批就绪后，脚本创建服务虚拟用户、启用网关与权限中心 4.0 的对接，重新同步网关并检查本次 Job，再继续部署第三、四批。
 5. **初始化平台管理员。** 第四批部署完成后，脚本创建平台管理员并授权。
 
 安装完成后，在受控中控机从 `$INSTALL_DIR/blueking/environments/default/credentials-values.yaml` 的 `platformAdmin` 段获取[初始登录信息](#desktop-login)。密码不会打印到安装日志；`~/.config/blueking/env.sh` 保存账号名、内部标识、域名和集群指纹，不保存密码。
 
-若中途失败，先查看报错及相关 release、Pod、Job，处理原因后在同一集群和部署目录中重跑原命令。若用户管理的 Django 版本不支持 `--no-imports`，且快装在查询管理员时中断，请按[分步初始化平台管理员](manual-install-bkce.md#init-admin)核对并接续。基础存储和后台默认复用已部署的同版本 release，重试 `failed` 项，安装缺失项。启用 KMS 时，脚本仍会执行各阶段的 KMS 同步和检查，复用原密钥与初始化材料。已就绪的配置和凭据不会被覆盖；不要通过清空已有 release 或删除凭据来重跑。
+若中途失败，先查看报错及相关 release、Pod、Job，处理原因后在同一集群和部署目录中重跑原命令。若用户管理的 Django 版本不支持 `--no-imports`，且快装在查询管理员时中断，请按[分步初始化平台管理员](manual-install-bkce.md#init-admin)核对并接续。基础存储和后台默认复用已部署的同版本 release，重试 `failed` 项，安装缺失项。已就绪的配置和凭据不会被覆盖；不要通过清空已有 release 或删除凭据来重跑。
 
 如果调整了同版本 Chart 的 values，或者确实要重新同步已部署项，请先用 `--dry-run --force` 检查范围，再在安装命令上加 `--force`。这里的 `--force` 是快装脚本参数，不是 Helm 的强制替换，不会卸载 release 或重置凭据，也不会重同步已作为默认类使用的正常 localpv。若遇到版本不一致、`pending-*`、非快装目标 release、已有实例但缺少原凭据、或管理员配置无法与当前环境匹配，请先排查，必要时按[后台分步流程](manual-install-bkce.md)接续。
 
@@ -142,7 +140,7 @@ bkdl-7-devel.sh -ur latest -i "$INSTALL_DIR" dns_helper_cmd update_hosts_file_cm
 
 ## 验收并继续部署
 
-登录桌面后，检查网关、权限中心和开发者中心。启用 KMS 的环境还要[检查 KMS 和业务凭据同步](kms.md#verify-kms)。然后依次：
+登录桌面后，检查网关、权限中心和开发者中心。然后依次：
 
 1. [配置节点解析并检查 SaaS 镜像仓库](saas-node-pull-images.md)，[上传 PaaS 运行时](paas-upload-runtimes.md)后，再[部署基础套餐 SaaS](manual-install-saas.md)。
 2. [配置节点管理并安装 Agent](config-nodeman.md)。

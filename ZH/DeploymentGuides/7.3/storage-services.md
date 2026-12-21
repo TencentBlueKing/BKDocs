@@ -98,7 +98,7 @@ kubectl -n blueking get pods,pvc,svc
 | ZooKeeper | `bk-zookeeper` | 3.8.8 |
 | etcd | `bk-etcd` | 3.5.36 |
 
-配置平台、作业平台、管控平台、制品库和节点管理 3.0 默认使用 MongoDB 7。启用 [BK-KMS](kms.md) 时，还需要为 BK-KMS 准备 MongoDB 账号。外部实例的接入条件见[对接外部服务](#external-storage)。
+配置平台、作业平台、管控平台、制品库和节点管理 3.0 默认使用 MongoDB 7。外部实例的接入条件见[对接外部服务](#external-storage)。
 
 <a id="module-db-users" name="module-db-users"></a>
 

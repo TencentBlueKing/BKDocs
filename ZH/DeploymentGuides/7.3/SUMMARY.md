@@ -22,7 +22,6 @@
             * [上传 PaaS 运行时到制品库](paas-upload-runtimes.md)
             * [可选：配置 SaaS 专用节点](saas-dedicated-node.md)
         * [部署步骤详解 —— SaaS](manual-install-saas.md)
-    * [可选：启用密钥管理服务（KMS）](kms.md)
     * [配置节点管理及安装 Agent](config-nodeman.md)
 * [基础可选组件]()
     * [部署消息通知中心](install-notice.md)
