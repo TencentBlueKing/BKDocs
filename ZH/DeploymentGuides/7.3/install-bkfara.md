@@ -1,148 +1,104 @@
-# 介绍
+# 部署分析处置平台（BKFara）
 
-BKFara 分析处置平台是蓝鲸体系下的智能故障诊断平台，面向运维和开发团队，以 A2A 的形式动态编排智能体，提供从告警接入、智能分析、根因定位到处置执行的一站式故障闭环能力。
+BKFara 用于告警接入、故障分析和处置，是 [AIOps 套餐](index.md#aiops-suite)的组成产品。先完成 AIDev 等依赖产品的部署，再安装 BKFara；基础后台安装命令不会安装 BKFara。
 
-| 层级 | 说明 |
-| --- | --- |
-| 统一入口 | 汇聚告警、事件、巡检、MCP 触发等多源信号，自动降噪聚合后进入故障分析流程 |
-| 智能诊断 | 主智能体编排已知/未知双通道，调度拓扑分析、异常检测、日志关联等子智能体协同排障 |
-| 分析与处置 | 分析侧对接自定义流程/Skill、AIDev 智能体、AIOps 模型；处置侧执行审核、通知、审计与 SOP 调用 |
-| 知识与模型 | 排障知识库持续积累故障经验；AIOps 领域模型提供异常检测、维度下钻、告警降噪等能力 |
-| 基础设施 | AIDev 提供智能体运行基础；监控平台提供告警、指标、Trace、日志、CMDB 等观测数据 |
+## 部署前准备
 
-# 前置依赖
+- 确认开发者中心、API 网关、配置平台和[监控平台](install-co-suite.md#deploy-monitor)可用，已部署 [AIDev](install-bkaidev.md)及[流程引擎服务](install-flowengine.md)，并验证两者可访问。使用工单跳转时，还需部署 IT 服务管理中心。
+- 使用与 7.3 配套的 Helm、Helmfile、BKFara Chart 和镜像。BKFara 不使用 Helm 3.12.x 渲染，使用 3.17.3 或以上的配套版本。同步镜像时保留发布物定义的镜像路径和摘要。
+- 确认已准备 `bk_fara` 的[应用密钥](custom-values.md#prepare-credentials)。
 
->**提示**
->
->* [强依赖] PaaS（含 bkauth）、API 网关、配置平台、监控平台、[流程引擎服务（BKFlow）](./install-bkflow.md)、[AIDev 平台](./install-bkaidev.md)
->* [弱依赖] ITSM（工单跳转）、统一查询；缺少时对应功能不可用，不影响服务启动
->* 部署前请确认集群 Helm 版本 **不低于 3.17.3**：BKFara Chart 在 3.12.x 上渲染会报 `structured configuration conflicts with legacy env key MYSQL_AUTO_CREATE_DATABASES`
+## 准备流程引擎空间
 
-# 部署
+按[为 BKFara 准备流程引擎空间](install-flowengine.md#prepare-bkfara-space)创建或复用 `bkfara` 空间，并通过 `--write` 将空间 ID 写入部署配置。
 
-## 部署前置条件
+确认 `environments/default/bkfara-custom-values.yaml.gotmpl` 中的 `global.bkfara.config.extraEnv.BKFLOW_SDK_DEFAULT_SPACE_ID` 与脚本返回的数字空间 ID 一致。这里填写的是 BKFlow 空间 ID，不是 AIDev 空间标识。
 
-BKFara 强依赖 **流程引擎服务（BKFlow）** 和 **AIDev 平台**，两者未部署时 BKFara 的初始化 Job 会在网关同步、插件注册或智能体接入阶段失败。请先完成部署并确认可用，再开始 BKFara 部署：
+## 配置数据库账号和 Redis
 
-| 产品 | 在 BKFara 中的作用 | 部署文档 |
+先核对三个服务使用的 MySQL 数据库和 Redis 逻辑库：
+
+| 服务 | MySQL 数据库 | Redis 逻辑库 |
 | --- | --- | --- |
-| 流程引擎服务（BKFlow） | 故障处置流程的编排与执行，初始化时需要 BKFlow 空间 ID | [部署流程引擎服务](./install-bkflow.md) |
-| AIDev 平台 | 智能体运行底座，BKFara 的诊断/处置智能体建立在 AIDev 之上 | [部署 AIDev 平台](./install-bkaidev.md) |
+| `incident-manager` | `bkfara_im` | `11` |
+| `agent-service` | `bkfara_agent` | `12` |
+| `aiops-service` | `bkfara_aiops` | `13` |
 
-部署完成后可以先确认底座是否就绪：
+[准备凭据](custom-values.md#prepare-credentials)时会生成或复用 `bkfara.mysql` 模块账号和密码。`06-bkfara.yaml.gotmpl` 会在同步前调用[数据库授权脚本](storage-services.md#module-db-users)为 `bkfara` 模块准备这三个数据库。使用外部 MySQL 时，先核对中控机和 Pod 的连接及建库授权条件。确认目标 Redis 支持上述逻辑库编号，且未被其他应用占用。
 
-```bash
-# AIDev 底座：deploy/bk-aidev-resource 应为 Running
-kubectl -n bkaidev get deploy bk-aidev-resource
-
-# 流程引擎为 SaaS 部署，按其文档「访问流程引擎服务」一节确认页面可打开
-```
-
-> 后文「自定义配置」需要填 BKFlow 的**数字空间 ID**（不是 AIDev 的 `x-space-id`），请提前准备好。
-
-## 前置检查
-
-检查是否已生成蓝鲸 app code `bk_fara` 对应的 secret：
+可先预览授权范围：
 
 ```bash
-kubectl -n blueking get cm bkauth-config -ojsonpath='{.data.config\.yaml}' | yq .accessKeys.bk_fara
+cd "$INSTALL_DIR/blueking"
+bash scripts/sync_db_users.sh --mysql --module bkfara --dry-run
 ```
 
->如果输出为 null，则需要执行以下 `【可选】生成蓝鲸 app code 对应的 secret` 部分
+三个服务的迁移配置默认使用同一组 `bkfara.mysql` 凭据；未启用 KMS 时，默认运行配置也使用该组凭据。需要分离迁移和运行账号时，按配套 Chart 的约定为各自数据库授权，在 `environments/default/bkfara-custom-values.yaml.gotmpl` 的各服务项下合并 `credentials.runtime.mysql_user` 和 `credentials.runtime.mysql_password`，并核对迁移账号的权限。启用 KMS 时，默认模板不再填入这一组运行配置，须核对实际 Chart 的运行凭据来源；基础后台的 KMS 验收不覆盖 BKFara。保留文件中已有的空间 ID、Redis 配置和其他字段；含凭据的文件只在中控机受控保存，不提交到仓库。
 
->**【可选】**生成蓝鲸 app code 对应的 secret
+## 配置集群内 DNS
+
+先确认集群内能按部署协议访问 `bkaidev.<主域名>`、`apps.<主域名>` 和 `bkapi.<主域名>`，再将 `bkfara.<主域名>` 指向入口 Service 的 ClusterIP。使用其他入口时，按[集群内 DNS](custom-values.md#cluster-dns)改用实际入口 Service 的 ClusterIP。
+
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-./scripts/generate_app_secret.sh environments/default/app_secret.yaml
-# 重新部署 bkauth
-helmfile -f base-blueking.yaml.gotmpl -l name=bk-auth sync
+cd "$INSTALL_DIR/blueking"
+BK_DOMAIN=$(yq -r '.domain.bkDomain' environments/default/custom.yaml)
+INGRESS_SVC_IP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.clusterIP}')
+./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bkfara.$BK_DOMAIN"
+./scripts/control_coredns.sh list
 ```
 
-## 准备数据库与 Redis
-
-三个服务使用独立的 MySQL 库，Redis 共用实例但逻辑 DB 必须彼此隔离。BKFara Chart 自身不建库，但平台 `environments/default/mysql8-values.yaml.gotmpl` 的 `initdbScripts` 已包含 `bkfara_im`、`bkfara_agent`、`bkfara_aiops`：**全新初始化**的 MySQL 会自动建库，存量环境（数据目录已初始化）不会重跑 initdb，需按下述方式手工创建。
+## 部署 BKFara
 
 在中控机执行：
-```bash
-# 具体根据环境内的蓝鲸使用的 mysql 来操作
-kubectl -n blueking exec -it bk-mysql8-0 -- mysql -uroot -pblueking
-```
-
-```sql
-CREATE DATABASE IF NOT EXISTS `bkfara_im` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS `bkfara_agent` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-CREATE DATABASE IF NOT EXISTS `bkfara_aiops` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-```
-
-## 自定义配置
-
-需要补齐 BKFlow 空间 ID。流程引擎空间由脚本创建（详见 [部署流程引擎服务](./install-bkflow.md#创建空间bkfara必做)），脚本以 JSON 输出，取出 `space_id` 后用 `yq` 写入：
 
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-CUSTOM_VALUES=environments/default/bkfara-custom-values.yaml.gotmpl
-
-# 创建（或复用）系统租户的默认空间，输出 JSON
-BKFLOW_JSON=$(./scripts/bk-flow-space-init.sh -t system)
-BKFLOW_SPACE_ID=$(echo "$BKFLOW_JSON" | jq -r '.space_id')
-
-: "${BKFLOW_SPACE_ID:?未能从脚本输出中取到 BKFlow 空间 ID}"
-
-touch "$CUSTOM_VALUES"  # 文件不存在时先建空文件，避免 yq 报错
-yq e -i '.global.bkfara.config.extraEnv.BKFLOW_SDK_DEFAULT_SPACE_ID = strenv(BKFLOW_SPACE_ID)' "$CUSTOM_VALUES"
-
-yq "." "$CUSTOM_VALUES"  # 确认字段已写入
-```
-
-写入后的文件形如：
-
-```yaml
-global:
-  bkfara:
-    config:
-      extraEnv:
-        BKFLOW_SDK_DEFAULT_SPACE_ID: "3"
-```
-
->**提示**
->
->* 脚本可重复执行：空间已存在时会查回原 ID，不会重复建空间。
->* 也可以一步写到位：`./scripts/bk-flow-space-init.sh -t system --write`，效果与上面的 `yq` 相同。
->* `BKFLOW_JSON` 里的 `bkfara_extra_env` 就是应写入 `global.bkfara.config.extraEnv` 的完整内容，需要更多字段时可直接 `jq -r '.bkfara_extra_env'` 查看。
-
-## 配置 coredns
-
-BKFara 的访问地址 `bkFaraUrl` 以及初始化 Job、运行期回调都指向 `bkfara.$BK_DOMAIN`，需要在 coredns 注册该域名，方便集群内服务调用。
-在中控机执行：
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BK_DOMAIN=$(yq e '.domain.bkDomain' environments/default/custom.yaml)  # 从自定义配置中提取, 也可自行赋值
-IP1=$(kubectl get svc -A -l app.kubernetes.io/instance=ingress-nginx -o jsonpath='{.items[0].spec.clusterIP}')
-./scripts/control_coredns.sh update "$IP1" bkfara.$BK_DOMAIN
-./scripts/control_coredns.sh list  # 检查添加的记录。
-```
-
-## 部署
-
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
+cd "$INSTALL_DIR/blueking"
 helmfile -f 06-bkfara.yaml.gotmpl sync
-source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端时需要）
-./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_fara'  # 现有用户添加桌面应用
-./scripts/set_desktop_default_app.sh -a 'bk_fara' # 添加默认图标
 ```
 
-## 网关授权
+## 检查工作负载和初始化任务
 
-初始化 Job 会同步 `bk-fara` 网关，并按 Chart 内置的维护者名单（默认 `admin`）授予 MAINTAINER；其余管理员按需补授权：
+以下命令使用默认命名空间 `blueking`；如部署时修改过命名空间，请替换为实际值。
 
 ```bash
-source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端时需要）
+helm -n blueking status bk-fara
+kubectl -n blueking get deploy,pods,jobs,ingress -l app.kubernetes.io/instance=bk-fara
+```
+
+若资源未带上述标签，请根据实际资源名检查。确认工作负载就绪、迁移和初始化 Job 均成功，再进行网关授权。
+
+## 授权网关权限
+
+在 API 网关确认 `bk-fara` 网关已发布后，为平台管理员授予网关管理权限：
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-fara
 ```
 
-## 访问
+## 添加桌面图标
 
-BKFara 的访问入口为 `bkfara.$BK_DOMAIN`，由 Chart 的 Ingress 提供，域名在 `*.bkDomain` 通配证书范围内；集群内解析已在 [配置 coredns](#配置-coredns) 中注册。
+将「分析处置平台」设为默认桌面应用，用户首次打开蓝鲸桌面时会自动获得该图标：
 
-在用户 PC 的 hosts 中补一条 `bkfara.$BK_DOMAIN` 解析（与 `bkapi.$BK_DOMAIN` 等域名一起配置，方法见 [客户端配置 hosts 解析](./install-bkce.md#配置解析)），浏览器打开即可通过蓝鲸统一登录进入。
+```bash
+cd "$INSTALL_DIR/blueking"
+./scripts/set_desktop_default_app.sh -a 'bk_fara'
+```
+
+如果平台管理员已使用过蓝鲸桌面，已有桌面不会自动补图标，可为该管理员单独添加：
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_fara'
+```
+
+## 访问 BKFara
+
+按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，将 `bkfara.<主域名>` 指向浏览器可达的蓝鲸入口地址，而不是集群内的 ClusterIP。可从蓝鲸桌面打开「分析处置平台」，也可在浏览器直接访问该域名，确认统一登录正常。
+
+## 验证分析处置链路
+
+1. 在 BKFara 中确认能查询监控数据，并核对对接的流程引擎空间。
+2. 用一条测试事件验证已配置的分析链路。仅看到页面或 Pod 就绪，不能证明分析链路可用。

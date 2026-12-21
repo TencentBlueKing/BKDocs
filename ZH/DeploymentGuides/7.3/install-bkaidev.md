@@ -1,343 +1,204 @@
-# 介绍
+# 部署 AI 开发助手（AIDev）
 
-蓝鲸 AIDev 平台面向研发生命周期的关键阶段提供智能研发工具支持，也为业务侧的通用 AI 场景提供工具与自定义扩展能力。平台把智能体的开发、调试、发布和运营集中到一处，开发者无需自建模型服务和对话框架。
+AIDev 提供智能体开发、调试和发布能力，是 [AIOps 套餐](index.md#aiops-suite)的组成产品，按需部署。基础后台安装命令不会安装 AIDev。
 
-| 能力 | 说明 |
-| --- | --- |
-| 工作台 | 开箱即用，直接使用平台内置的智能体能力，无需自行开发、发布和做版本与渠道管理 |
-| 智能体开发 | 以低代码方式创建并调试智能体，支持单智能体与流程类智能体两种形态 |
-| 资源管理 | 提示词、角色、Skill、工具、MCP、知识库统一维护，可在多个智能体间复用 |
-| 空间管理 | 知识、提示词、角色、工具/MCP、智能体等资源按空间隔离，可切换空间管理 |
-| 服务市场 | 查看并使用当前平台内公开可用的智能体 |
-| 凭证管理 | 统一管理智能体调用外部系统所需的凭证 |
+## 部署前准备
 
-**两种智能体形态**
+- 确认[基础后台](install-bkce.md)、开发者中心、制品库和权限中心 4.0 已可用，并完成 [SaaS 运行环境准备](saas-node-pull-images.md)。使用流程类智能体时，先部署并验证[流程引擎服务](install-flowengine.md)。
+- [统一凭据](custom-values.md#prepare-credentials)已准备 `bk_aidev` 的应用密钥，以及 AIDev 使用的 RabbitMQ 和制品库账号。全新内置存储的模板包含 `bk_aidev` 库及 RabbitMQ 所需账号与 vhost；使用外部服务时，应先按发布模板准备等效资源和授权，不要另生成一套应用密钥。
+- 如发布包未预授 AIDev 对下游网关的接口权限，请在 API 网关按实际启用的产品为 `bk_aidev` 补齐所需权限。使用流程类智能体时，确认 `bk_aidev` 已获得流程引擎生产网关所需的 API 调用权限。
 
-- **单智能体**：配置提示词或引用角色、选择大模型、关联知识库与检索方式（语义检索 / 混合检索）、关联 Skill、工具与 MCP，并可为工具和 MCP 配置审批策略。
-- **流程类智能体**：在画布上编排模型、智能体、知识库、插件四类节点，适合各环节只处理一小段逻辑、且顺序需严格固定的场景。
+## 下载应用模板和沙箱组件
 
-**发布与使用**
+<!-- TODO(发布前): 将 AIDev 应用模板和沙箱组件的下载命令切换为正式的 bkdl-7.3-stable.sh。 -->
 
-智能体调试完成后可发布到蓝鲸开发者中心，生成对应应用并以源码包或代码仓库方式部署；也可注册已在其他渠道发布的入口。发布后可对接页面聊天窗、API 调用、小鲸聊天窗、企业微信智能机器人等渠道，并在运营管理中查看各渠道的使用记录与会话内容。
+在中控机执行，确认下载后的两个文件位于 `$INSTALL_DIR/aidev/`，文件名区分大小写：
 
-**本文档的覆盖范围**
-
-本文档面向单租户部署场景，覆盖 AIDev 底座部署、管理员授权，以及部署后开启平台 AI 特性（模型接入、作业平台与标准运维的 AI 分析、沙箱 daemon 包上传等）。智能体的实际开发与使用请参考产品文档。
-
-> **提示**
->
-> * 产品说明参见 [产品简介](../../BKAIDev/1.0/UserGuide/Introduce/README.md)、[智能体](../../BKAIDev/1.0/UserGuide/Feature/Agent.md)、[工作台](../../BKAIDev/1.0/UserGuide/Feature/Workstation.md)、[空间管理](../../BKAIDev/1.0/UserGuide/Feature/Space_Management.md)。
-> * 上手路径：先按 [快速创建智能体](../../BKAIDev/1.0/UserGuide/QuickStart/Quick_Creation_of_Agent.md) 跑通一个智能体，再按需接入知识库与工具。
-> * 智能体发布后需要在开发者中心完成部署，因此部署 AIDev 前请确保开发者中心（PaaS）已就绪。
-
-# 部署
-
-## 前置检查
-
-检查是否已生成蓝鲸 app code 对应的 secret
 ```bash
-kubectl -n blueking get cm bkauth-config -ojsonpath='{.data.config\.yaml}' | yq .accessKeys.bk_aidev
-```
->如果输出为null，则需要执行以下 `【可选】生成蓝鲸 app code 对应的 secret` 部分
-
->**【可选】**生成蓝鲸 app code 对应的 secret
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-./scripts/generate_app_secret.sh environments/default/app_secret.yaml bk_aidev
-# 重新部署bkauth
-helmfile -f base-blueking.yaml.gotmpl -l name=bk-auth sync
+bkdl-7-devel.sh -r latest aidev &&
+  test -s "$INSTALL_DIR/aidev/bkAidevTemplate.zip" &&
+  test -s "$INSTALL_DIR/aidev/bkAidevDaemon"
 ```
 
-网关预授权（后续正式出包后无需操作）
+## 配置集群内 DNS
+
+在 CoreDNS 中将 AIDev 的域名指向入口 Service 的 ClusterIP，供集群内服务访问。使用其他入口时，按[集群内 DNS](custom-values.md#cluster-dns)改用实际入口 Service 的 ClusterIP。
+
 ```bash
-./scripts/bk-apigw-grant-api.sh bk-cmdb bk-sops cw-aitsm bkiam bk-flow-engine bkpaas3 bk-apigateway
+cd "$INSTALL_DIR/blueking"
+BK_DOMAIN=$(yq -r '.domain.bkDomain' environments/default/custom.yaml)
+INGRESS_SVC_IP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.clusterIP}')
+./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bkaidev.$BK_DOMAIN"
+./scripts/control_coredns.sh list
 ```
 
-mysql、rabbitmq 创建 bkaidev 相关信息
+## 部署 AIDev
 
-## 配置 coredns
+使用支持自动生成的部署包时，[统一凭据脚本](custom-values.md#prepare-credentials)会在新装缺值时生成 AIDev 的对称加密密钥，保存为 `credentials-values.yaml` 中的 `bkaidev.symmetricKey`。它与 `bk_aidev` 的应用密钥不同。已有 `bkaidev-custom-values.yaml.gotmpl` 中的非空 `symmetricKey` 会被复用。如果已部署 AIDev，但本地没有保存它正在使用的密钥，请先恢复原值，再准备升级凭据，不要生成新值替换。
 
-需要在 coredns 注册新的域名，方便其他服务调用。
-在中控机执行：
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BK_DOMAIN=$(yq e '.domain.bkDomain' environments/default/custom.yaml)  # 从自定义配置中提取, 也可自行赋值
-IP1=$(kubectl get svc -A -l app.kubernetes.io/instance=ingress-nginx -o jsonpath='{.items[0].spec.clusterIP}')
-./scripts/control_coredns.sh update "$IP1" bkaidev.$BK_DOMAIN
-./scripts/control_coredns.sh list  # 检查添加的记录。
-```
+使用尚不支持自动生成的旧部署包时，首次部署仍需在 `environments/default/bkaidev-custom-values.yaml.gotmpl` 中配置 `symmetricKey`。仅缺值时用 `openssl rand -base64 16` 生成，已有值不要覆盖。不要把密钥提交到仓库或发到工单。
 
-## 自定义 symmetricKey
+确认已下载应用模板和沙箱组件，且中控机能按部署协议访问制品库，再执行安装。安装前置钩子创建所需项目和仓库，后置钩子上传应用模板和沙箱组件。`INSTALL_DIR` 必须导出，供钩子定位下载文件。
 
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BKAIDEV_TEMPLATE_FILE='./environments/default/bkaidev-custom-values.yaml.gotmpl'
-
-touch "${BKAIDEV_TEMPLATE_FILE}"
-
-# 生成 symmetricKey
-export bkAidevSymmetricKey=$(openssl rand -base64 16)
-
-# 写入文件
-yq -i '.symmetricKey = strenv(bkAidevSymmetricKey)' "$BKAIDEV_TEMPLATE_FILE"
-```
-
-## 下载安装包
-
-在 **中控机** 运行，下载 AIDev 部署所需的平台文件（应用模板包、沙箱 daemon 等）：
-
-```bash
-bkdl-7-devel.sh -ur latest aidev
-```
-
-> **提示**
->
-> 文件会下载到 bkdl 的安装目录，默认为 `/root/bkce7.3-install`（即 `$INSTALL_DIR`）。
-
-## 部署
-
->**提示**
->
->AIDev 部署时定义了 hook：
->1. 在环境内的制品库创建所需的项目、仓库
->2. 部署后会上传 “智能体发布时使用的应用模板包” 到制品库中
-
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
+cd "$INSTALL_DIR/blueking"
+export INSTALL_DIR
 helmfile -f 05-bkaidev.yaml.gotmpl sync
-
-source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端时需要）
-./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_aidev'  # 现有用户添加桌面应用
-./scripts/set_desktop_default_app.sh -a 'bk_aidev' # 添加默认图标
 ```
 
-## 网关授权
+## 检查工作负载和制品
 
 ```bash
-source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端时需要）
+helm -n bkaidev status bk-aidev
+kubectl -n bkaidev get deploy,pods,jobs,pvc,ingress
+```
+
+确认 `bk-aidev-resource` 已就绪、相关 Job 成功、PVC 已绑定，再到制品库确认 AIDev 仓库中有 `bkAidevTemplate.zip`，且 `bkpaas/bkpaas3-platform-assets` 仓库中有 `sandbox/daemon`。使用 Skill 或沙箱时，按[产品开启 AI 特性](#enable-product-ai)准备并检查基础镜像。
+
+## 初始化 AIDev
+
+工作负载就绪后执行初始化：
+
+```bash
+kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- \
+  python manage.py sync_tenants --tenant-id default
+```
+
+若只用单智能体且尚未安装流程引擎，可为初始化命令追加 `--skip-bkflow`。后续启用流程功能时，先验证流程引擎及其网关权限，再不带该选项重新执行初始化。
+
+## 授权网关权限
+
+确认 `bk-aidev` 网关已发布后，为平台管理员授予该网关的管理权限。这一步不替代部署前为 `bk_aidev` 应用授予的下游 API 调用权限。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-aidev
 ```
 
-## 应用初始化
+## 添加桌面图标
+
+将「AI 开发助手」设为默认桌面应用，用户首次打开蓝鲸桌面时会自动获得该图标：
 
 ```bash
-kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- python manage.py sync_tenants --tenant-id default
+cd "$INSTALL_DIR/blueking"
+./scripts/set_desktop_default_app.sh -a 'bk_aidev'
 ```
 
-## 访问
+如果平台管理员已使用过蓝鲸桌面，已有桌面不会自动补图标，可为该管理员单独添加：
 
-需要配置域名 `bkaidev.$BK_DOMAIN` ，操作步骤已经并入 《部署步骤详解 —— 后台》 文档 的 “[配置用户侧的 DNS](manual-install-bkce.md#hosts-in-user-pc)” 章节。
-
-配置成功后，即可在桌面打开 “AIDev 平台” 应用了。
-
-## 授权管理员
-
-在部署蓝鲸底座时已经授权过超级管理员，可以忽略该步骤。如需授权，也可以执行如下命令：
 ```bash
-source ~/.config/blueking/env.sh
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" iam4
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_aidev'
 ```
 
-也可以自行到权限中心授权。
+## 访问 AIDev
 
-# 产品开启 AI 特性
+按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，将 `bkaidev.<主域名>` 指向浏览器可达的蓝鲸入口地址，而不是集群内的 ClusterIP。从蓝鲸桌面打开「AI 开发助手」，确认可以通过蓝鲸统一登录访问。
 
-要使 AIDev 正常工作总共所需要的包以及镜像列表：
-1. bkAidevTemplate.zip（部署 hook 已做）
-2. 制品库-bkpaas项目-"docker-skills"镜像仓库-存在镜像 python-3.11-tencentos4、bkai-skill-image-base
-3. 制品库-bkpaas项目-"bkpaas3-platform-assets"仓库-sandbox目录-存在包 "daemon"（部署 hook 已做）
+## 配置模型并验证智能体
 
-目前支持 AI 特性产品：
+1. 为实际操作用户在权限中心授予所需权限。配置模型的用户需要 AIDev 的「平台管理」权限。
+2. 在 AIDev 的「平台管理 → 模型接入」配置可用模型，再创建并调试一个测试智能体。
+3. 如需验证发布，发布测试智能体并在开发者中心确认对应应用已上线。如已启用流程功能，再运行一次流程类智能体，验证 BKFlow 接入。
 
-- 蓝鲸配置平台
-- 作业平台
-- 标准运维
-- 容器管理平台
-- 数据库管理
-- 服务配置中心
-- 图表平台
+<a id="enable-product-ai"></a>
 
-## paas 平台新增内置环境变量（临时）
+## 产品开启 AI 特性
+
+AIDev 部署完成后，各产品的 AI 特性仍需分别开启。先确认 AIDev 已初始化、模型可用，目标产品已部署，且产品应用已获得所需的 AIDev 生产网关 API 调用权限。只接入实际使用的产品；SaaS 变量与后台的 Helm 开关相互独立。
+
+### 按需同步 Skill 基础镜像
+
+发布 Skill 或使用依赖这些镜像的沙箱前，检查制品库 `bkpaas` 项目下的 Skill Docker 仓库（默认 `docker-skills`）。应包含 `bkai-skill-image-base:0.0.1` 和 `python:3.11-tencentos4`。制品库项目和仓库由部署钩子准备（`05-bkaidev.yaml.gotmpl` 的 `presync` 钩子，分别调用 `add_bkrepo_project.sh` 和 `add_bkrepo_bucket.sh`）；应用模板和 `sandbox/daemon` 由 `postsync` 钩子上传，无需重复上传。
+
+若镜像缺失，在中控机执行以下命令，从部署配置指定的镜像仓库复制到本环境制品库。若使用离线或独立镜像源，将 `IMAGE_REGISTRY` 改为实际源；已有同版本镜像时先核对摘要，不要直接覆盖。
 
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BK_DOMAIN=$(yq e '.domain.bkDomain' environments/default/custom.yaml)  # 从自定义配置中提取, 也可自行赋值
-kubectl -n blueking exec -it deployments/bkpaas3-apiserver-web -- python manage.py upsert_builtin_config_var \
-  --key BKPAAS_SSM_API_URL \
-  --value http://bkssm.${BK_DOMAIN} \
-  --description "BK-SSM服务地址"
+cd "$INSTALL_DIR/blueking"
+(
+  set +x
+  set -e
+  source ./scripts/lib/env_values.sh
+  VALUES_DIR=environments/default
+  IMAGE_REGISTRY=$(bk_merge_env_values "$VALUES_DIR" '.imageRegistry // ""')
+  SKILL_REPO=$(bk_merge_env_values "$VALUES_DIR" '.bkaidev.bkrepo.skillRepoName // ""')
+  DEST_USER=$(bk_merge_env_values "$VALUES_DIR" '.paas.bkrepo.bkpaas3Username // ""')
+  DEST_PASSWORD=$(bk_merge_env_values "$VALUES_DIR" '.paas.bkrepo.bkpaas3Password // ""')
+  : "${IMAGE_REGISTRY:?缺少源镜像仓库}" "${SKILL_REPO:?缺少 Skill 目标仓库}"
+  : "${DEST_USER:?缺少制品库账号}" "${DEST_PASSWORD:?缺少制品库密码}"
+  export DEST_USER DEST_PASSWORD
+
+  ./scripts/push_image_to_bkrepo.sh \
+    -s "${IMAGE_REGISTRY%/}/blueking/bkai-skill-image-base:0.0.1" \
+    -d "bkpaas/$SKILL_REPO/bkai-skill-image-base:0.0.1"
+  ./scripts/push_image_to_bkrepo.sh \
+    -s "${IMAGE_REGISTRY%/}/blueking/python:3.11-tencentos4" \
+    -d "bkpaas/$SKILL_REPO/python:3.11-tencentos4"
+)
 ```
 
-## 上传 aidev skills 底座镜像
+脚本会在集群内临时启动 Pod 复制镜像。复制后，从实际承载 SaaS 或沙箱的节点确认目标镜像可拉取。不要把制品库密码写进命令参数或日志。
 
-该步骤会将发布 skill 所需的应用 base 镜像推送至蓝鲸制品库以供开发者中心使用。
+### 配置空间可用应用
 
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BK_DOMAIN=$(yq e '.domain.bkDomain' environments/default/custom.yaml)  # 从自定义配置中提取, 也可自行赋值
-bkpaas3Password=$(yq eval-all '. as $item ireduce ({}; . * $item) | .paas.bkrepo.bkpaas3Password' ./environments/default/{custom,values}.yaml)
-skillRepoName=$(yq eval-all '. as $item ireduce ({}; . * $item) | .bkaidev.bkrepo.skillRepoName' ./environments/default/{custom,values}.yaml)
-./scripts/push_image_to_bkrepo.sh -s hub.bktencent.com/dev/blueking/bkai-skill-image-base:0.0.1 -d "docker.${BK_DOMAIN}/system.bkpaas/${skillRepoName}/bkai-skill-image-base:0.0.1" -u bkpaas3 -p "$bkpaas3Password"
-./scripts/push_image_to_bkrepo.sh -s hub.bktencent.com/dev/blueking/python:3.11-tencentos4 -d "docker.${BK_DOMAIN}/system.bkpaas/${skillRepoName}/python:3.11-tencentos4" -u bkpaas3 -p "$bkpaas3Password"
-```
-
-## 配置可用模型
-
-1. 需要先在权限中心给 AIDEV平台授权 `平台管理` 权限
-2. 在AIDEV平台-平台管理-模型接入配置即可
-
-## 配置空间可用应用
-
-AIDev 的空间需要显式声明可用的蓝鲸应用，智能体发布时才能选到对应应用。在 `bk-aidev-resource` 服务的 pod 内执行：
+AIDev 空间需要声明可用应用，发布智能体时才能选择对应应用。以下命令默认将全部 9 个应用加入空间。社区版默认空间 ID 为 `default-bkaidev`；如覆盖了 `bkaidev.spaceId`，请使用 AIDev 中实际存在的空间 ID，不要填写流程引擎的数字空间 ID。
 
 ```bash
-# 单租户：空间 ID 即空间名
 SPACE_ID='default-bkaidev'
-
 kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- \
   python manage.py append_space_authorized_apps --space-id "$SPACE_ID" \
   bk_sops bk_job bk_aidev bk_dbm bk_cmdb bk_bscp bk_bcs_app bk_fara bk_vision --confirm
 ```
 
-> **提示**
->
-> * `--space-id` 在单租户下不带租户前缀（`bkaidev`），多租户下需要加 `system-` 前缀（`system-bkaidev`），其他租户为 `<TENANT_ID>-bkaidev`。
-> * 应用编码列表用空格分隔，可按实际部署的产品增减；执行前请确认这些应用已部署并完成授权。
-> * 去掉 `--confirm` 会先预览待追加的应用，确认无误后再带上该参数执行。
+去掉 `--confirm` 可先预览待追加的应用。将应用加入空间不等于授予网关 API 调用权限，也不会自动启用产品的 AI 功能。
 
-## 开启 AI 功能
+### 开启后台产品的 AI 特性
+
+在中控机开启后台接入的共用开关：
 
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-yq -i '.bkaidev.enabled=true' ./environments/default/custom.yaml
+cd "$INSTALL_DIR/blueking"
+yq -i '.bkaidev.enabled = true' environments/default/custom.yaml
 ```
 
-### 后台应用
+按下表只同步**已经部署且需要开启 AI 特性**的 release。开关是共用的，之后同步其他使用此开关的产品时也会读取它；不要为了开启一个产品的 AI 功能而同步整个基础套餐。
 
-基础套餐
+| 产品 | 在 `$INSTALL_DIR/blueking` 执行 |
+| --- | --- |
+| 配置平台后台 | `helmfile -f base-blueking.yaml.gotmpl -l name=bk-cmdb sync` |
+| 作业平台 | `helmfile -f base-blueking.yaml.gotmpl -l name=bk-job sync` |
+| 容器管理平台 | `helmfile -f 03-bcs.yaml.gotmpl -l name=bcs-services-stack sync` |
+| 服务配置中心 | `helmfile -f 06-bkbscp.yaml.gotmpl -l name=bk-bscp sync` |
+| 数据库管理（已单独部署时） | `helmfile -f 05-bkdbm.yaml.gotmpl -l name=bk-dbm sync` |
+
+以作业平台为例，检查实际 release 的开关，仅输出这一项。使用自定义命名空间时将 `blueking` 换成实际值：
 
 ```bash
-helmfile -f base-blueking.yaml.gotmpl  -l name=bk-cmdb -l name=bk-job sync
+helm -n blueking get values bk-job | yq -r '.bkai.enabled'
+# 预期：true
 ```
 
-检查配置是否生效
-```bash
-helm -n blueking get values bk-job |yq .bkai.enabled
-# 预期输出 true
-```
+开关为 `true` 只说明配置已生效。在 AIDev 空间中核对产品智能体的同步、发布状态，再从产品页面发起测试。配置平台默认只同步、不发布；数据库管理默认只发布配置，后台任务还需按该产品的部署要求准备运行身份与授权。不要把 release 就绪视为智能体已经可用。
 
-容器管理平台
-```bash
-helmfile -f 03-bcs.yaml.gotmpl sync
-```
+### 开启标准运维的 AI 分析通知
 
-服务配置中心
-```bash
-helmfile -f 06-bkbscp.yaml.gotmpl sync
-```
+先完成[标准运维部署](manual-install-saas.md#install-sops)，确认 `default` 和 `pipeline` 模块已发布。在开发者中心的「模块配置 → 环境变量」为实际使用的环境分别配置以下变量；也可通过 [`env set`](manual-install-saas.md#set-saas-env) 写入。以下以生产环境为例，地址按实际协议、域名及 API 网关中 `bp-ai-sops` 的生产地址调整。
 
-## Smart 应用
+| 模块 | 变量 | 取值 |
+| --- | --- | --- |
+| `default` | `BKAI_SYNC_ENABLED` | `1`，开启智能体初始化。 |
+| `default` | `BKAI_SPACE_ID` | 实际的 AIDev 空间 ID，默认 `default-bkaidev`。 |
+| `default`、`pipeline` | `AI_SOPS_AGENT_URL` | 标准运维智能体的生产网关地址，例如 `https://bkapi.example.com/api/bp-ai-sops/prod`；两个模块都要配置。 |
+| `pipeline` | `ENABLE_AI_NOTIFICATION` | `1`，开启 AI 分析通知。 |
+| `pipeline` | `AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE` | `标准运维AI错误分析报告`。 |
+| `pipeline` | `AI_SUMMARY_TASK_NOTIFY_TITLE` | `标准运维任务执行情况AI总结报告`。 |
 
-### 标准运维
+先重新发布 `default`，并确认 AIDev 智能体和 `bp-ai-sops` 生产网关可用，再重新发布 `pipeline`。使用配置了接收人的测试任务验证分析和通知；如果分析结果已生成但收不到通知，再检查[消息通知渠道](install-notice-channel.md)和接收人配置。
 
-`pipeline 模块`
+### 开启蓝鲸图表平台的 AI 特性
 
-|Key|是否敏感|Value|生效环境|描述|
-|:-:|:-:|:-:|:-:|:-:|
-|ENABLE_AI_NOTIFICATION|否|1|所有环境|AI分析通知开关|
-|AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE|否|标准运维AI错误分析报告|所有环境|AI失败任务分析通知标题|
-|AI_SUMMARY_TASK_NOTIFY_TITLE|否|标准运维任务执行情况AI总结报告|所有环境|AI总结报告通知标题|
-|AI_SOPS_AGENT_URL|否|https://bkapi.${BK_DOMAIN}/api/bp-ai-sops/prod|所有环境|标准运维智能体网关|
+按[图表平台接入 AIDev](install-bkvision.md#bkvision-connect-aidev)操作：只配置 `bk_vision` 的 `saas` 模块，第一次发布初始化四个智能体应用，在对应敏感变量中分别填入各应用的密钥后，再发布一次。不需要重新部署 `pageshot`。
 
-`default 模块`
-
-|Key|是否敏感|Value|生效环境|描述|
-|:-:|:-:|:-:|:-:|:-:|
-|AI_SOPS_AGENT_URL|否|https://bkapi.${BK_DOMAIN}/api/bp-ai-sops/prod|所有环境|标准运维智能体网关|
-|BKAI_SYNC_ENABLED|否|1|所有环境|智能体初始化开关|
-|BKAI_SPACE_ID|否|default-bkaidev|所有环境|AIDev 默认空间ID|
-
-环境变量配置完成后，即可回到“部署管理”界面开始部署。
-
-### 图表平台
-
-图表平台（bk_vision）的 AI 特性由 4 个 Smart 应用提供，需要分两次部署：先开启智能体同步并重新部署，拿到 4 个应用的 `app_secret` 回填后再部署一次。
-
-**第一步：开启 AI 特性**
-
-在“开发者中心 → 部署管理 → 环境变量”中添加。`bk_vision` 有 `saas` 与 `pageshot` 两个模块，**下面这些变量都配在 `saas` 模块下**（`pageshot` 只负责看板截图，与 AI 特性无关）：
-
-|Key|是否敏感|Value|生效环境|描述|
-|:-:|:-:|:-:|:-:|:-:|
-|BK_AIDEV|否|true|所有环境|开启 AIDev 集成|
-|BK_AI_DASH_ENABLED|否|true|所有环境|是否启用仪表盘的 AI 功能|
-|BKAI_SYNC_ENABLED|否|1|所有环境|智能体初始化开关，不开启则 `sync_aidev_agent` 直接跳过|
-|BK_AIDEV_APIGW_ENDPOINT|否|AIDev 网关地址|所有环境|**无自动拼接，必配**|
-
-配置完成后重新部署 bk_vision。部署流程会调用 `sync_aidev_agent` 初始化 AIDev，并新增 4 个 Smart 应用：
-
-|智能体应用（app_code）|用途|
-|:-:|:-:|
-|`ai-bkvision-pnl`|图表生成|
-|`ai-bkvision-dash`|仪表盘生成|
-|`ai-bkvision-rpt`|数据分析报告|
-|`ai-bkvision-ana`|仪表盘分析|
-
-**第二步：取回 4 个应用的 app_secret**
-
-在中控机执行，一次取回 4 个应用的 `app_secret`：
-
-```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-for code in ai-bkvision-pnl ai-bkvision-dash ai-bkvision-rpt ai-bkvision-ana; do
-  printf '%s %s\n' "$code" "$(kubectl -n blueking exec deployments/bkauth -c bkauth -- \
-    /app/bkauth access-key list -c /app/config.yaml --app-code="$code" \
-    | awk -v c="$code" '$0 ~ c {print $3; exit}')"
-done
-```
-
-只取其中一个时：
-
-```bash
-kubectl -n blueking exec deployments/bkauth -c bkauth -- /app/bkauth access-key list -c /app/config.yaml --app-code="ai-bkvision-ana" | awk '/ai-bkvision-ana/{print $3;exit}'
-```
-
-> 输出示例：`HFJqgbqJypH8h1E9pZKf7dTPU8WIk2ec4s86`。也可以在“开发者中心 → 应用 `ai-bkvision-*` → 基本信息”里查看 `app_secret`。
-
-**第三步：回填 app_secret 并重新部署**
-
-同样在 **`saas` 模块**下添加：
-
-|Key|是否敏感|Value|生效环境|描述|
-|:-:|:-:|:-:|:-:|:-:|
-|AI_GENERATE_PANEL_APP_SECRET|是|`ai-bkvision-pnl` 的 app_secret|所有环境|图表生成智能体应用密钥|
-|AI_GENERATE_DASHBOARD_APP_SECRET|是|`ai-bkvision-dash` 的 app_secret|所有环境|仪表盘生成智能体应用密钥|
-|AI_DATA_ANALYSE_REPORT_APP_SECRET|是|`ai-bkvision-rpt` 的 app_secret|所有环境|数据分析报告智能体应用密钥|
-|AI_ANALYSE_DASH_AGENT_APP_SECRET|是|`ai-bkvision-ana` 的 app_secret|所有环境|仪表盘分析智能体应用密钥|
-
-配置完成后再次重新部署 bk_vision，4 个 Smart 应用即可在平台中使用。
-
-> **提示**
->
-> * 变量与应用的对应关系不要配错：`AI_GENERATE_PANEL_APP_SECRET` 对应**图表生成**（`ai-bkvision-pnl`），`AI_GENERATE_DASHBOARD_APP_SECRET` 才是**仪表盘生成**（`ai-bkvision-dash`）。
-> * `setup_bkce7.sh -i vision` 对已部署模块会识别并跳过、不会重建，环境变量的改动需要在“部署管理”里重新部署才会生效。
-
-# 关联流程引擎服务
-
-AIDev 流程智能体相关功能强依赖前置产品 `“流程引擎服务”` 部署，参考部署文档 [部署流程引擎服务](./install-bkflow.md)
-
-部署完 “流程引擎服务” 后，需要重新执行一遍初始化 AIDev 命令
-```bash
-kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- python manage.py sync_tenants --tenant-id default
-```
-
-# 运维手册
-
-## 删除智能体
-
-删除智能体完整流程：
-1. 删除 bk-ai-bkjob-web 网关
-2. 删除 ai-bkjob-web 开发者中心应用
-3. AIDEV平台 - BKAIDev 空间 - 归档 "蓝鲸作业平台页面小鲸" 智能体
-4. python manage.py delete_agent --agent-code "<智能体编码>" --username "<操作人>" # 确认无误后加上 --confirm 选项
-5. 重新 sync bk-job
+下一步：按需[部署分析处置平台（BKFara）](install-bkfara.md)。

@@ -1,205 +1,169 @@
-# 介绍
+# 部署蓝鲸图表平台（BKVision）
 
-蓝鲸图表平台（BKVision）是蓝鲸数据体系中的可视化工具。连接业务数据后，可以通过表单、SQL 或 API 配置图表，在画布上自由排布组件，也可以借助 AI 生成仪表盘与分析报告。
+蓝鲸图表平台（`bk_vision`）是按需部署的扩展 SaaS，不随基础套餐安装。它包含两个模块：`saas` 提供页面和接口，`pageshot` 负责生成看板截图。
 
-| 使用场景 | 功能入口 | 产出 |
+## 部署前准备
+
+- 确认[基础后台](install-bkce.md)、开发者中心、制品库和权限中心 4.0 已可用，并已[初始化平台管理员](manual-install-bkce.md#init-admin)。完成 [SaaS 镜像拉取检查](saas-node-pull-images.md)和 [PaaS 运行时上传](paas-upload-runtimes.md)。
+- 完成[统一凭据初始化](custom-values.md#prepare-credentials)。`prepare_credentials.sh --init` 会按配置准备 BKVision 的对称加密密钥和截图签名密钥；继续使用本环境已有的值，不要为重试或重新发布另生成一套。
+- 使用计算平台数据源时，先部署[运维基础计算平台（BKBase）](install-co-suite.md#deploy-bkbase)；使用 AI 功能时，先部署 [AIDev](install-bkaidev.md) 并接入可用模型。两项均不影响 BKVision 基础 SaaS 的发布顺序。
+
+## 下载安装包
+
+<!-- TODO(发布前): 核对正式清单中的 BKVision 制品别名和浏览器下载链接，再补充 bkdl-7.3-stable.sh 下载命令。 -->
+
+使用与本次 7.3 部署配套的 S-Mart 安装包，不要混用 7.2 安装包。脚本不会代为下载；使用脚本部署时，将原始包保存为 `$INSTALL_DIR/saas/bk_vision.tgz`。使用开发者中心页面部署时，可直接上传原始包。两种方式都不需要解压或重新打包。
+
+| 应用 | 应用 ID | 浏览器下载链接 |
 | --- | --- | --- |
-| 快速验证一个数据问题 | 快速分析 | 查询结果与图表 |
-| 持续跟踪业务指标 | 仪表盘 | 可交互的业务看板 |
-| 用自然语言分析数据 | AI 报告 | HTML 分析报告 |
-| 定时发送业务看板 | 订阅推送 | 仪表盘图片 |
-| 把看板集成到业务系统 | 嵌入管理 | 面向指定 SaaS 的嵌入配置 |
-| 统一管理可复用对象 | 数据管理、全局资源 | 数据集、字典、变量、组件与水印策略 |
+| 蓝鲸图表平台（BKVision） | `bk_vision` | TODO 待提供 |
 
-数据接入遵循「数据源 → 数据集 → 图表 → 仪表盘 → 分发」的顺序：数据源保存连接信息，数据集映射物理表并管理字段，图表与仪表盘在此基础上完成分析与展示，最后通过订阅或嵌入触达业务。AI 相关能力依赖 AIDev 提供的模型服务，计算平台数据源依赖 BKBase。
+## 部署 SaaS
 
-> **提示**
->
-> * 本文档面向**单租户**部署场景（未开启 `enableMultiTenantMode`），BKVision 以 SaaS 包形式部署在 PaaS 上，租户固定为 `default`，没有租户初始化步骤。多租户环境请参考 [部署 BKVision（多租户）](./install-bkvision-tenant.md)。
-> * 部署前请评估实际业务需求：仅需查看监控指标时可直接使用监控平台，需要自定义数据看板、分析报告或对外分发时再部署本系统。
-> * 产品使用说明参见 [什么是 BKVision](../../BKVision/1.0/UserGuide/Introduction/What-is-bkvision.md)、[产品架构](../../BKVision/1.0/UserGuide/Introduction/Architecture.md)、[特点及优势](../../BKVision/1.0/UserGuide/Introduction/Benefits.md)。
+脚本和页面发布二选一。两种方式都先发布 `pageshot`，确认成功后再发布 `saas`。
 
-# 部署
+### 使用脚本部署
 
-## 依赖信息
-
-**必需服务**
-- （缺失将影响核心功能）：BKBASE、IAM、bk-user、PaaS v3、BKRepo
-
-**可选服务**
-- （按需启用）：AIDEV/AI Services、SOAR、BKMonitor、CMDB、CMSI
-
-
-## 部署
-
->这里需要提前将 `bk_vision` 包放置部署 saas 目录并改名为 `bk_vision.tgz`
+在中控机执行：
 
 ```bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-./scripts/setup_bkce7.sh -i vision
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+test -s "$INSTALL_DIR/saas/bk_vision.tgz" &&
+  bash ./scripts/setup_bkce7_saas.sh deploy bk_vision
 ```
 
-脚本会依次完成：
+脚本上传安装包，从部署 values 按模块生成并导入环境变量，再依次发布到生产环境（`prod`）。在开发者中心确认两个模块的生产环境均发布成功，并记录实际访问地址。
 
-1. 校验 `$INSTALL_DIR/blueking/saas/bk_vision.tgz`，解析包类型与版本；
-2. 按包内模块逐个部署，其中 `pageshot` 负责看板截图，任一模块失败都会中断并清理命名空间；
-3. 为对应模块导入必备环境变量（`saas` 写加解密、站点地址与 IAM V4 接入，`pageshot` 写 Chrome 路径与时区，见下文环境变量清单）；
-4. 部署完成后设置默认桌面应用。
+已部署的模块默认可能跳过。修改 values 或[专用覆盖文件](manual-install-saas.md#customize-saas-env)后，执行 `bash ./scripts/setup_bkce7_saas.sh deploy bk_vision --force` 重新导入变量并发布；不要加 `--skip-default-env`，否则不会导入这些改动。若是在开发者中心手动改值，优先在页面重新发布相应模块；如改用脚本发布且要保留手动配置，应加 `--force --skip-default-env`。发布失败时先查看开发者中心的部署日志，不要通过删除应用命名空间来强制重装。
 
-> **提示**
->
-> * 重复执行 `-i vision` 时，已部署的模块会被识别并跳过，不会重建。
-> * 脚本末尾会以 `admin` 调用 `add_user_desktop_app.sh` 添加桌面图标。单租户环境的超级管理员用户名是随机化的，这一步通常不生效，请按「配置桌面应用」一节用自己的超管用户名再执行一次。
-> * 部署进度可用 `kubectl get pods -A | grep vision` 观察，SaaS 命名空间默认为 `bkapp-bk0us0vision-prod`（`SaaSEnv=prod`）。
+### 在开发者中心页面部署
 
-### 租户初始化
+1. 按[上传安装包](manual-install-saas.md#upload-bkce-saas)操作。首次创建时核对应用 ID 为 `bk_vision`；已创建时在原应用上传新版本。同一个包只需上传一次。
+2. 在「模块配置 → 环境变量」按下表核对并补齐变量。示例使用 HTTPS 和主域名 `example.com`；请按实际访问协议、域名和应用路径填写。密钥从本环境统一凭据取值，并在页面标记为敏感变量。
+3. 在「部署管理」选择生产环境及与安装包匹配的版本，先发布 `pageshot`，成功后再发布 `saas`。核对两个模块的发布状态及实际访问地址。
 
-单租户部署无需执行租户初始化，脚本部署完成即可使用。
+以下是部署脚本默认导入的自定义变量，不包括 PaaS 自动注入的变量。`saas` 的默认配置面向生产环境；`pageshot` 的默认配置作用于全部环境。
 
-### 授权 saas 管理员权限
+| 模块 / 生效环境 | 变量 | 取值说明 |
+| --- | --- | --- |
+| `pageshot` / 全部环境 | `CHROME_BIN` | 配套镜像内的 Chromium 路径，默认为 `/app/node_modules/puppeteer/.local-chromium/linux-1002410/chrome-linux/chrome`。 |
+| `pageshot` / 全部环境 | `TIMEZONE`、`PUPPETEER_SKIP_DOWNLOAD` | 分别为 `Asia/Shanghai` 和 `true`，使用镜像内预置的 Chromium。 |
+| `saas` / 生产环境 | `BKAPP_SYMMETRIC_CIPHER_TYPE`、`BKAPP_SYMMETRIC_KEY` | 加密类型默认 `AES`；密钥取本环境凭据中的 `bkvision.symmetricKey`。 |
+| `saas` / 生产环境 | `BKAPP_IFRAME_ROOT` | 主应用访问地址，示例：`https://apps.example.com/bk--vision/`。 |
+| `saas` / 生产环境 | `BKAPP_SCREENSHOT_URL`、`BKV_SCREENSHOT_SIGN_SECRET` | 分别为截图模块实际地址（示例：`https://apps.example.com/prod--pageshot--bk--vision/`）和本环境的 `bkvision.screenshotSignSecret`。 |
+| `saas` / 生产环境 | `BKAPP_IAM_PERMISSION_BACKEND`、`BKAPP_IAM_V4_SYSTEM_ID` | 分别为 `v4` 和 `bk_vision`。 |
+| `saas` / 生产环境 | `BKAPP_IAM_V4_APIGATEWAY_URL` | 权限中心 4.0 网关地址，示例：`https://bkapi.example.com/api/bkiam/prod`。 |
+| `saas` / 生产环境 | `BKAPP_IAM_V4_CALLBACK_URL` | 权限中心可访问的资源回调地址，示例：`https://apps.example.com/bk--vision/api/v1/iam/v4/resource/`。 |
 
-```bash
-source ~/.config/blueking/env.sh
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" bkapp bk_vision
-```
+完整定义见后台部署包 `blueking/environments/default/values.yaml` 的 `saas.bk_vision`，动态取值见同目录的 `bk_vision-env-values.yaml.gotmpl`。保存变量不会更新运行中的容器，需重新发布对应模块。
 
-也可以进入页面 `https://bkpaas.${BK_DOMAIN}/backend/admin42/applications/` ， 手动授权
+## 同步权限模型
 
-### 配置桌面应用
-
-```bash
-source ~/.config/blueking/env.sh  # 读取管理员 BK_USERNAME（新开终端时需要）
-./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_vision' # 现有用户添加桌面应用
-./scripts/set_desktop_default_app.sh -a 'bk_vision' # 默认应用
-```
-
-### 同步 IAM V4 权限模型
-
-单租户的 `setup_bkce7.sh -i vision` 把 `BKAPP_IAM_PERMISSION_BACKEND` 写为 `v4`（并填好 `BKAPP_IAM_V4_SYSTEM_ID`、网关地址、资源回调地址）。与 IAM V3 由 migrate 自动导入权限模型不同，V4 需要手工注册系统并同步权限模型，否则 IAM V4 中不会有该系统及其权限模型，页面鉴权与权限申请会失败：
+确认两个模块已发布成功，且 `BKAPP_IAM_V4_CALLBACK_URL` 的协议、域名和应用路径与 `saas` 的实际生产入口一致，权限中心能够访问该回调。脚本发布和页面发布均需在 `saas` 模块的 Web 进程中执行权限模型同步：
 
 ```bash
-kubectl -n bkapp-bk0us0vision-prod exec -it deploy/bk0us0vision-m-saas--web -- \
+kubectl -n bkapp-bk0us0vision-prod get deploy
+kubectl -n bkapp-bk0us0vision-prod exec deploy/bk0us0vision-m-saas--web -- \
   /app/.heroku/python/bin/python manage.py sync_iam_v4_model --apply
 ```
 
-> **命令里的名称说明**
->
-> * `bk0us0vision-m-saas--web`：`bk_vision` 是多模块应用（`saas`、`pageshot`），PaaS 生成的 deploy 名为 `<应用>[-m-<模块>]--<进程>`，IAM 相关命令必须进 `saas` 模块的 web 进程，`pageshot` 模块没有该命令。
-> * `/app/.heroku/python/bin/python`：容器内的系统 `python` 是 2.7 且不带 Django，直接 `python manage.py` 会抛 `ModuleNotFoundError`，要用 PaaS 运行时自带的 Python 3。
-> * 若名称对不上，用 `kubectl get deploy -n bkapp-bk0us0vision-prod` 查实际部署名。
+如命名空间、Deployment 名或 Python 路径不同，以实际生产工作负载和应用运行时为准；不要在 `pageshot` 容器执行。同步后，在权限中心确认已注册 `bk_vision` 并能看到权限模型，再按需为实际用户授权。
 
-> **提示**
->
-> * 该命令可重复执行，权限模型有变更时（如升级 BKVision 版本）再执行一次即可。
-> * 若环境仍使用 IAM V3，需要把 `BKAPP_IAM_PERMISSION_BACKEND` 改为 `v3` 并按「2.2 IAM 权限后端 V3」补全变量，此步骤可跳过。
+## 授予应用管理权限
 
-### 访问
+在中控机为平台管理员授予开发者中心 `bk_vision` 应用的管理员角色。此授权用于管理应用，不替代权限中心的产品使用权限。
 
-BKVision 以 SaaS 形式部署在 PaaS 上，访问地址为 `http://apps.$BK_DOMAIN/bk--vision/`，域名已在 `*.bkDomain` 通配范围内，无需额外配置 coredns 记录。也可以直接从蓝鲸桌面点击「蓝鲸图表平台」图标进入。
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" bkapp bk_vision
+```
 
-### BKVision 部署环境变量清单（可选）
+## 添加桌面图标
 
+脚本发布已设置默认图标；页面发布后，在中控机执行以下命令，为首次使用蓝鲸桌面的用户设置默认图标：
 
->上文通过脚本部署的方式已经默认导入部署必备环境变量，可选的功能如对接 `bkbase`、`bkaidev` 需自行参考下文启用
->适用于单租户版本（租户固定 `default`）。**必填项排在前面**，有默认值的列为可选。
-`<BK_DOMAIN>` 替换为环境根域名；`user1,user2` 替换为真实用户名。
+```bash
+cd "$INSTALL_DIR/blueking"
+./scripts/set_desktop_default_app.sh -a 'bk_vision'
+```
 
-`bk_vision` 由 `saas`、`pageshot` 两个模块组成：`saas` 是主应用，页面、接口、IAM 与 AI 特性相关的变量都配在这个模块下；`pageshot` 只负责看板截图。配置环境变量前先选对模块，配到错误模块不会生效。
+已使用过蓝鲸桌面的用户不会自动补图标。可为平台管理员单独添加，`-u` 使用管理员的 `BK_USERNAME`，不是登录名：
 
-----
-#### 1. 必填（运维手工配置，缺失会导致启动失败或核心功能不可用）
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_vision'
+```
 
->PaaS 内置变量（`BKPAAS_*`、`BK_API_URL_TMPL` 等）由平台自动注入，不在本节列出。
+## 访问与验证
 
+按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，确认蓝鲸桌面域名和 `apps.<主域名>` 均解析到浏览器可达的蓝鲸入口，不要填入口 Service 的 ClusterIP。登录蓝鲸桌面并打开「蓝鲸图表平台」；也可以从开发者中心打开 `saas` 模块的生产入口，默认路径为 `apps.<主域名>/bk--vision/`。
 
-|#|分类|变量|值/示例|说明|
-|:-:|:-:|:-:|:-:|:-:|
-|1|加解密|`BKAPP_SYMMETRIC_CIPHER_TYPE`|`AES` 或 `SM4`|单租户 `setup_bkce7.sh` 写入的是 `AES`；全新环境也可改用 `SM4`，但需要解密 `AES` 存量数据时必须用 `AES`|
-|2|加解密|`BKAPP_SYMMETRIC_KEY`|自定义强密钥|`AES` 时必填；`SM4` 未配回落 `SECRET_KEY`，仍建议显式配|
-|3|站点|`BKAPP_IFRAME_ROOT`|`http://apps.<BK_DOMAIN>/bk--vision/`|可访问的 BKVision 站点域名（分享链接、嵌入、报表链接需要）|
-|4|站点|`BKAPP_SCREENSHOT_URL`|`http://apps.<BK_DOMAIN>/prod--pageshot--bk--vision/`|截图服务地址，依赖 `pageshot` 模块|
-|5|站点|`BKV_SCREENSHOT_SIGN_SECRET`|自定义|截图时免登录签名密钥，**为空则拒绝所有免登录访问**|
-|6|站点|`BKAPP_APIGW_MAINTAINERS`|`user1,user2`|网关维护人，逗号分隔；默认 `admin`，`sync_apigw` 写入网关|
-|7|其他|`BKVISION_ADMIN`|`user1,user2`|初始化超管，逗号分隔；**仅首次上线生效**，建议填单租户超管 `BK_DEFAULT_SUPERUSER_BK_USERNAME`|
-|8|其他|`BKAPP_AUTH_IP`|`IP;IP`|web 进程出口 IP，用于向 MySQL 数据源申请授权，**分号分隔**|
+确认能正常登录，并且用户只能访问已授权的资源。使用有权限的数据集创建测试看板并生成截图，验证数据查询和 `pageshot` 服务；若截图失败，先核对截图模块发布状态、`BKAPP_SCREENSHOT_URL` 以及两个模块实际访问地址。
 
+## 按需接入 BKBase 和 AIDev
 
-----
-#### 2. 按场景必填
+以下命令只修改 `bk_vision` 的 `saas` 模块生产环境。`env set` 只保存变量；命令成功后，在开发者中心打开 `bk_vision` → `saas` →「部署管理」→「生产环境」，重新发布当前已部署的版本，并确认部署成功。无需重新上传安装包或发布 `pageshot`，也不要用整应用的 `deploy bk_vision --force` 代替。
 
->IAM V3 / V4 **二选一**。单租户的 `setup_bkce7.sh -i vision` 默认写 `v4`，若环境未启用 IAM V4 再切回 `v3`。
+以下命令在中控机的同一个 Bash 终端执行。如果 PaaS 不在默认的 `blueking` 命名空间，先将 `NAMESPACE` 导出为实际的 PaaS 命名空间。
 
-##### 2.1 IAM 权限后端 V4（单租户脚本默认）
+```bash
+cd "$INSTALL_DIR/blueking"
 
-|变量|值/示例|说明|
-|:-:|:-:|:-:|
-|`BKAPP_IAM_PERMISSION_BACKEND`|`v4`|脚本已写入，切到 V4 后端|
-|`BKAPP_IAM_V4_SYSTEM_ID`|`bk_vision`|脚本已写入；默认 `bkvision`，**建议显式覆盖**|
-|`BKAPP_IAM_V4_APIGATEWAY_URL`|`https://bkapi.<BK_DOMAIN>/api/bkiam/prod`|脚本已写入；默认空且**无自动拼接兜底**，必配|
-|`BKAPP_IAM_V4_CALLBACK_URL`|`http://apps.<BK_DOMAIN>/bk--vision/api/v1/iam/v4/resource/`|脚本已写入；资源回调地址，必配|
-|`BKAPP_IAM_V4_MANAGERS`|`user1,user2`|接入系统管理员，**必须英文逗号分隔**（需手工补）|
-|`BKAPP_IAM_V4_SYSTEM_DESCRIPTION`|系统描述文案|可选|
->V4 部署后需手工执行 `sync_iam_v4_model` 注册系统并同步权限模型（见前文「同步 IAM V4 权限模型」）。
+bkvision_set_env() {
+  bash ./scripts/setup_bkce7_saas.sh env set \
+    --app-code bk_vision --module saas --env prod --overwrite "$@"
+}
+```
 
-##### 2.2 IAM 权限后端 V3（可选，需手工切换）
+### 接入 BKBase 数据源
 
-只用 V4 则整节省略。
+确认 BKBase 网关可达，且 `bk_vision` 已获得所需 API 调用权限。将 BKBase API 版本切换为 `v4`：
 
-|变量|值/示例|说明|
-|:-:|:-:|:-:|
-|`BKAPP_IAM_PERMISSION_BACKEND`|`v3`|切回 V3 后端|
-|`BKAPP_IAM_SYSTEM_ID`|`bk_vision`|默认 `bkvision`，**建议显式覆盖**|
-|`BKAPP_IAM_SYSTEM_NAME`|`蓝鲸图表平台`|IAM 中展示的系统名|
-|`BKAPP_IAM_SAAS_HOST`|`https://bkiam.<BK_DOMAIN>`|IAM SaaS 地址|
-|`BKAPP_IAM_RESOURCE_API_HOST`|`http://apps.<BK_DOMAIN>/bk--vision/`|IAM 资源回调域名|
->⚠️ **V3 首次部署前**必须先在 IAM SaaS 完成两项前置（管理 API 白名单 + 分级管理员限额 `bk_vision:1000`），否则 migrate 会失败中断发布。
+```bash
+bkvision_set_env --key BKAPP_BKBASE_API_VERSION --value v4
+```
 
-##### 2.3 启用 AI 能力时
+在开发者中心重新发布 `saas` 的当前生产版本。部署成功后，用有数据集访问权限的用户执行一次 BKBase 数据查询。
 
+<a id="bkvision-connect-aidev"></a>
 
-> 下表的变量全部配置在 **`saas` 模块**下：`bk_vision` 由 `saas`、`pageshot` 两个模块组成，`pageshot` 只负责看板截图，AI 特性与它无关。
+### 接入 AIDev
 
-|变量|值/说明|默认值|
-|:-:|:-:|:-:|
-|`BK_AIDEV`|`true`|空（关闭）|
-|`BK_AI_DASH_ENABLED`|`true`|空，是否启用仪表盘的 AI 功能|
-|`BKAI_SYNC_ENABLED`|`1`|空（关闭），不开启则 `sync_aidev_agent` 直接跳过|
-|`BK_AIDEV_APIGW_ENDPOINT`|AIDEV 网关地址|空，**无自动拼接，必配**|
-|`AI_GENERATE_PANEL_APP_SECRET`|智能体应用 `ai-bkvision-pnl`（**图表生成**）的 app_secret，开发者中心取回|空|
-|`AI_GENERATE_DASHBOARD_APP_SECRET`|智能体应用 `ai-bkvision-dash`（**仪表盘生成**）的 app_secret，开发者中心取回|空|
-|`AI_DATA_ANALYSE_REPORT_APP_SECRET`|智能体应用 `ai-bkvision-rpt`（**数据分析报告**）的 app_secret，开发者中心取回|空|
-|`AI_ANALYSE_DASH_AGENT_APP_SECRET`|智能体应用 `ai-bkvision-ana`（**仪表盘分析**）的 app_secret，开发者中心取回|空|
->4 个 `AI_*_APP_CODE` 无需配置，代码已内置上表中的智能体应用名（`config/__init__.py`），只有这 4 个 SECRET 需回填。 取值流程：先跑 `sync_aidev_agent` 在 AIDEV 创建出这 4 个智能体应用 → 到开发者中心逐个取 app_secret → 回填 → 重启 `web` 进程。
+1. 在 AIDev 中确认模型可用。以下命令从 `environments/default/custom.yaml` 读取蓝鲸主域名和访问协议（未配置协议时默认 `http`），拼接 `bk-aidev` 生产网关地址。若网关使用了独立域名或路径，将最后一项 `--value` 改为 API 网关中显示的实际生产地址，不要填 AIDev 页面地址。命令全部成功后，在开发者中心第一次重新发布 `saas`，由部署流程初始化智能体。
 
-##### 2.4 使用计算平台（BKBase）数据源时
+   ```bash
+   BK_DOMAIN=$(yq -er '.domain.bkDomain | select(. != "")' environments/default/custom.yaml) &&
+     BK_SCHEME=$(yq -r '.bkDomainScheme // "http"' environments/default/custom.yaml) &&
+     bkvision_set_env --key BK_AIDEV --value true &&
+     bkvision_set_env --key BK_AI_DASH_ENABLED --value true &&
+     bkvision_set_env --key BKAI_SYNC_ENABLED --value 1 &&
+     bkvision_set_env --key BK_AIDEV_APIGW_ENDPOINT \
+       --value "${BK_SCHEME}://bkapi.${BK_DOMAIN}/api/bk-aidev/prod"
+   ```
 
+2. 确认 `saas` 生产部署成功，且开发者中心已创建下表中的智能体应用。分别取得对应的应用密钥，不要使用 `bk_vision` 主应用的密钥代替。
 
-|变量|说明|默认值|
-|:-:|:-:|:-:|
-|`BKAPP_BKBASE_APP_ID`|一般即 bkvision 自己|回落主应用 `APP_CODE`|
-|`BKAPP_BKBASE_APP_SECRET`|同上|回落主应用 `SECRET_KEY`|
-|`BKAPP_BKBASE_API_VERSION`|BKBase 版本号|默认为 v3，需要修改为 v4，**必填**|
+   | 智能体应用 | `saas` 模块中的敏感环境变量 |
+   | --- | --- |
+   | `ai-bkvision-pnl`（图表生成） | `AI_GENERATE_PANEL_APP_SECRET` |
+   | `ai-bkvision-dash`（仪表盘生成） | `AI_GENERATE_DASHBOARD_APP_SECRET` |
+   | `ai-bkvision-rpt`（数据分析报告） | `AI_DATA_ANALYSE_REPORT_APP_SECRET` |
+   | `ai-bkvision-ana`（仪表盘分析） | `AI_ANALYSE_DASH_AGENT_APP_SECRET` |
 
+3. 将密钥分别保存在仅当前部署用户可读的文件中，文件内容只包含密钥本身，不加引号或末尾换行。将下列示例路径换成实际文件路径。也可直接在开发者中心的 `saas` 模块为生产环境添加这四个变量，并标记为敏感。不要把密钥写进命令参数或提交到仓库。
 
-----
-#### 3. 可选（有默认值，按需覆盖）
+   ```bash
+   bkvision_set_env --key AI_GENERATE_PANEL_APP_SECRET \
+     --value-file /path/to/ai-bkvision-pnl.secret --is-sensitive &&
+     bkvision_set_env --key AI_GENERATE_DASHBOARD_APP_SECRET \
+       --value-file /path/to/ai-bkvision-dash.secret --is-sensitive &&
+     bkvision_set_env --key AI_DATA_ANALYSE_REPORT_APP_SECRET \
+       --value-file /path/to/ai-bkvision-rpt.secret --is-sensitive &&
+     bkvision_set_env --key AI_ANALYSE_DASH_AGENT_APP_SECRET \
+       --value-file /path/to/ai-bkvision-ana.secret --is-sensitive
+   ```
 
-|变量|默认值|说明|
-|:-:|:-:|:-:|
-|`BKAPP_IAM_V4_CLIENTS`|`[bk_vision]`|IAM V4 客户端列表，一般不动|
-|`BKAPP_APIGW_NAME`|`bk-vision`|本应用网关名|
-|`BK_APIGW_STAGE`|`prod`/`stag`|网关 stage，按 `BKPAAS_ENVIRONMENT` 自动取|
-|`BKAPP_APIGW_GRANTED_APPS`|`bk_audit`|部署时预授权的下游 app_code，逗号分隔|
-|`SYNC_APIGW_ENABLED`|`True`|网关同步总开关，置 `False` 则跳过|
-|`SYNC_APIGW_RESOURCE_DELETE`|`1`|是否删除线上多余资源|
-|`SYNC_APIGW_MCP_ENABLED`|`True`|是否注册 MCP Server|
-|`BKAPP_SCREENSHOT_TOKEN_TTL`|`900`|截图令牌有效期（秒）|
-|`BKAPP_IAM_SKIP`|未设置|**生产严禁开启**|
-|`BKAPP_ENABLE_APIGW_DEBUG`|`False`|网关调试开关，生产强制关闭|
-|`PIKA_LOG_LEVEL`|`INFO`|查询引擎日志级别，**配置时不可为空字符串**|
-|`BKAPP_THREAD_POOL_MAX_WORKERS`|`4`|线程池大小|
-|`BKAPP_BK_NOTICE_OPEN`|`False`|通知中心开关|
-|`BKAPP_ENABLE_OTEL_TRACE`|`False`|调用链开关|
-|`DEFAULT_SHARE_APPS`|空|默认嵌入应用|
-|`BKAPP_SOAR_URL`|空|SQL 优化建议服务（可选）|
-|`BKVISION_AI_SERVICES_URL`|空|AI 趋势预测服务（可选）|
+4. 四项全部写入成功后，在开发者中心再次重新发布 `saas`。部署成功后，从 BKVision 发起一次已启用的图表生成或分析请求。

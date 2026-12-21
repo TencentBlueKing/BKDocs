@@ -1,77 +1,57 @@
-# 介绍
+# 部署服务配置中心
 
-蓝鲸服务配置中心为业务提供全面的服务配置管理功能，支持文件型和键值（KV）型配置。通过集中化的配置管理，减少手动配置的工作量，提升配置管理的效率。
+服务配置中心（BSCP）是**基础可选组件**，集中管理和发布业务配置，支持文件型和键值型（KV）配置，不随基础套餐安装。
 
->**提示**
+> **部署前提示**
 >
->* 在部署前，请根据实际业务需求评估其适用性。如果业务不需要复杂的配置管理功能，可以选择不部署此系统。
->* 部署该服务需提前确保蓝鲸集群内每个节点都已安装 Agent，以及提供 [容器监控数据上报](./install-co-suite-tenant.md#推荐：容器监控数据上报)
+> - 没有集中管理和发布业务配置的需求时，可以跳过本页。
+> - 安装前，请先完成[基础套餐部署](install-bkce.md)，并按[节点管理部署指南](config-nodeman.md)确认集群内所有节点的 GSE Agent 均已安装并在线（包括控制平面和工作节点）。
+> - **与 7.2 不同，7.3 默认不启用 BSCP 的 `PodMonitor`，无需预装 `podmonitors.monitoring.coreos.com` CRD，也无需先部署容器监控。** 如果要为 BSCP 启用 `PodMonitor` 采集，请先按[容器监控数据上报](install-co-suite.md#container-metrics)准备相关组件和 CRD。
 
-# 部署
+BSCP 加密密钥由[凭据脚本](custom-values.md#prepare-credentials)生成，保存在 `credentials-values.yaml` 中的 `bscp.credential.masterKey`。请备份并保持其稳定；更换密钥后，原有密文可能无法解密。
 
-## 检查 crd
+## 配置集群内 DNS
 
-检查命令如下：
-```bash
-kubectl get crd podmonitors.monitoring.coreos.com -o name
-```
->参考输出为：`customresourcedefinition.apiextensions.k8s.io/podmonitors.monitoring.coreos.com`
-
-如果显示 `"podmonitors.monitoring.coreos.com" not found` ，请先完成 [容器监控数据上报](install-co-suite.md#推荐：容器监控数据上报) 文档。
-
-## 配置 coredns
-需要在 coredns 注册新的域名，方便其他服务调用。
-
-在中控机执行：
-``` bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-BK_DOMAIN=$(yq e '.domain.bkDomain' environments/default/custom.yaml)  # 从自定义配置中提取, 也可自行赋值
-IP1=$(kubectl get svc -A -l app.kubernetes.io/instance=ingress-nginx -o jsonpath='{.items[0].spec.clusterIP}')
-./scripts/control_coredns.sh update "$IP1" bscp.$BK_DOMAIN bscp-api.$BK_DOMAIN
-./scripts/control_coredns.sh list  # 检查添加的记录。
-```
-
-## 配置自定义凭证
-
-BSCP 会把敏感配置（凭证等）在服务端加密后存库，加密密钥由 `bscp.credential.masterKey` 指定。该配置的默认值在 `environments/default/values.yaml` 中，是一个公开的示例字符串，**部署前必须替换成随机值**。
-
-生成 master key 并写入 `custom.yaml`：
+先在 CoreDNS 中将 BSCP 的前端和 API 域名指向入口 Service 的 ClusterIP，供集群内服务访问。在中控机执行：
 
 ```bash
-# 生成 32 位随机字符串（仅包含字母和数字）
-export BSCP_MASTER_KEY=$(openssl rand -base64 48 | tr -dc 'a-zA-Z0-9' | head -c 32)
-
-cd $INSTALL_DIR/blueking/  # 进入工作目录
-yq -i '.bscp.credential.masterKey = strenv(BSCP_MASTER_KEY)' environments/default/custom.yaml
-
-# 检查输出，应输出刚生成的 32 位字符串
-yq '.bscp.credential.masterKey' environments/default/custom.yaml
+cd "$INSTALL_DIR/blueking"
+BK_DOMAIN=$(yq -r '.domain.bkDomain' environments/default/custom.yaml)
+INGRESS_SVC_IP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o jsonpath='{.spec.clusterIP}')
+./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bscp.$BK_DOMAIN" "bscp-api.$BK_DOMAIN"
+./scripts/control_coredns.sh list
 ```
 
->**注意**
->
->* `masterKey` 用于加密落库的敏感数据，**部署后不要再修改**：修改后已加密的存量数据将无法解密。
->* 请妥善保存该值，后续扩容、迁移或重建环境时需沿用同一个 `masterKey`。
->* `custom.yaml` 中的 `bscp.credential.masterKey` 会覆盖 `values.yaml` 里的默认值，无需改动 `values.yaml`。
+## 部署 BSCP
 
-## 部署 bscp
 在中控机执行：
-``` bash
-cd $INSTALL_DIR/blueking/  # 进入工作目录
+
+```bash
+cd "$INSTALL_DIR/blueking"
 helmfile -f 06-bkbscp.yaml.gotmpl sync
-# 在管理员桌面添加应用，也可以登录后手动添加。如果未曾打开过桌面，则会提示 user(admin) not exists，可忽略。
-./scripts/add_user_desktop_app.sh -u $BK_DEFAULT_SUPERUSER_BK_USERNAME -a 'bk_bscp' # 现有用户添加桌面应用
-# 设为默认应用
+```
+
+## 添加桌面图标
+
+部署完成后，将「服务配置中心」设为默认桌面应用。用户首次打开蓝鲸桌面时，会自动获得该图标：
+
+```bash
+cd "$INSTALL_DIR/blueking"
 ./scripts/set_desktop_default_app.sh -a 'bk_bscp'
 ```
 
-# 访问
+如果平台管理员已经打开过蓝鲸桌面，已有桌面不会自动补上图标。在同一目录执行以下命令，为该管理员添加图标。`-u` 使用管理员的 `BK_USERNAME`，不是登录名：
 
-需要配置域名 `bscp.$BK_DOMAIN` 和 `bscp-api.$BK_DOMAIN`，操作步骤已经并入 《部署步骤详解 —— 后台》 文档 的 “[配置用户侧的 DNS](manual-install-bkce.md#hosts-in-user-pc)” 章节。
+```bash
+source "$HOME/.config/blueking/env.sh"
+./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_bscp'
+```
 
-配置成功后，即可在桌面打开 “服务配置中心” 应用了。
+## 访问
 
+按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，将 `bscp.<主域名>` 指向浏览器可达的蓝鲸入口地址，不要使用集群内的 ClusterIP。解析生效后，可直接在浏览器打开该域名，或登录蓝鲸桌面，点击「服务配置中心」。
 
-# 下一步
-* 回到《[部署基础套餐](install-bkce.md#next)》文档看看其他操作
-* 开始 [了解服务配置中心](../../BSCP/1.30/UserGuide/Introduction/product_introduction.md)
+## 下一步
+
+- 回到[部署总览](index.md#optional-base-components)，按需部署其他基础可选组件。
+- 阅读[服务配置中心产品介绍](../../BSCP/1.30/UserGuide/Introduction/product_introduction.md)，了解文件型和键值型配置的使用场景。
