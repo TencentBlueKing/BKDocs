@@ -35,7 +35,7 @@ source ~/.config/blueking/env.sh
    - **应用专用覆盖，再到模块专用覆盖。** 如果存在[专用覆盖文件](#customize-saas-env)，先读取 `<应用 ID>-custom-values.yaml.gotmpl`，再读取 `<应用 ID>-<模块>-custom-values.yaml.gotmpl`。后者优先级最高。两种文件都只修改已定义变量的 `value`，不改变其作用范围（`env`）、说明（`description`）或敏感标记（`is_sensitive`）。例如，`bk_cmdb_saas-web-custom-values.yaml.gotmpl` 中的 `BK_CMDB_MONGODB_MAX_IDLE_CONNS: "200"` 只改 `web` 的连接池设置。
 
 5. **导入变量，再发布模块。** 脚本校验变量并筛选出本次目标环境及 `global` 变量，通过开发者中心已有的接口导入；没有要导入的变量时，直接发布。渲染和导入使用临时文件，完成后清理，不把变量正文写入日志。随后脚本按安装包版本发起发布并等待结果。多模块应用逐个处理，当前模块失败且未恢复时，不继续发布后续模块。
-6. **执行应用收尾，再做业务验收。** 所需模块发布完成后，脚本按应用执行收尾，例如为配置平台 SaaS 配置访问地址、设置默认业务，并配置桌面入口。脚本不代做用户侧 DNS、审批初始化或业务验收；仍须按各应用章节验证实际访问和功能。
+6. **执行应用收尾，再做业务验收。** 所需模块发布完成后，脚本按应用执行收尾，例如为配置平台 SaaS 配置访问地址、设置默认业务。生产环境会为已接入权限中心 4.0 的内置 SaaS 补齐系统管理员，再配置桌面入口；预发布不自动授权。若只在授权步骤失败，确认系统已注册后，按对应章节补授权即可，不必用 `--force` 重新发布。脚本不代做用户侧 DNS、审批初始化或业务验收。
 
 **续跑与重新发布：** 不加 `--force` 时，脚本可复用满足条件的已有模块，不为这些模块重复导入变量。修改 values 或专用覆盖文件后，如需应用到已部署的模块，按[覆盖 SaaS 的默认变量](#customize-saas-env)重新发布。若要保留开发者中心已手动修改的变量，使用 `--skip-default-env` 跳过本次默认变量和专用覆盖的导入。
 
@@ -150,7 +150,14 @@ bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas
 
 使用 HTTPS 时，核对部署脚本在调用 `upsert_custom_domain` 时传递了 `--https_enabled`，并确认开发者中心的自定义域名和桌面链接均使用 HTTPS。
 
-在开发者中心确认 `web` 模块发布到生产环境且状态为成功。用管理员账号打开生产访问地址，确认页面能加载业务或资源列表，而不只是返回登录跳转。
+在开发者中心确认 `web` 模块已成功发布到生产环境。配置平台 SaaS 使用后台已注册的系统 `bk_cmdb`，没有名为 `bk_cmdb_saas` 的独立权限系统。脚本会补齐 `bk_cmdb` 的系统管理员；页面部署时如已在[初始化平台管理员](manual-install-bkce.md#init-admin)时授权，无需重复。未授权时，在中控机的 `$INSTALL_DIR/blueking` 下执行：
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_cmdb
+```
+
+用管理员账号打开生产访问地址，确认页面能加载业务或资源列表，而不只是返回登录跳转。
 
 <a id="install-sops"></a>
 
@@ -166,7 +173,14 @@ bash ./scripts/setup_bkce7_saas.sh deploy bk_sops
 
 脚本会为同一发布环境的四个模块初始化或复用同一个敏感变量 `BKAPP_CALLBACK_KEY`，生产与预发布分别管理。如果提示变量只配置了一部分或不一致，请在开发者中心核对并补齐原密钥。不要在重试时轮换密钥，也不要将密钥写入默认模板或日志。`--skip-default-env` 也会跳过回调密钥的自动初始化和一致性检查，首次安装时请保留默认行为。
 
-在开发者中心确认四个模块均已在生产环境发布成功，然后用管理员账号打开标准运维，确认能进入项目及流程页面。
+在开发者中心确认四个模块均已在生产环境发布成功，且权限中心已注册 `bk_sops`。脚本发布会自动授予系统管理员；页面发布需在中控机的 `$INSTALL_DIR/blueking` 下执行：
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_sops
+```
+
+用管理员账号打开标准运维，确认能进入项目及流程页面。
 
 部署失败时，参见 [SaaS 部署问题案例](troubles/deploy-saas.md#sops-pipeline-minimum-availability)。
 
@@ -186,6 +200,15 @@ bash ./scripts/operate_saas.sh get_module "$INSTALL_DIR/saas/cw_aitsm.tgz"
 
 ```bash
 bash ./scripts/setup_bkce7_saas.sh deploy cw_aitsm
+```
+
+### 授予系统管理员
+
+确认 `default` 模块已成功发布到生产环境，且权限中心已注册 `cw_aitsm`。脚本发布会自动授权；页面发布需在中控机的 `$INSTALL_DIR/blueking` 下执行：
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system cw_aitsm
 ```
 
 <a id="init-aitsm-approval"></a>

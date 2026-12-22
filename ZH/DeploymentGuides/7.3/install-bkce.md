@@ -73,7 +73,7 @@ cd "$INSTALL_DIR/blueking" &&
 2. **准备平台入口和集群访问。** 配置平台入口和集群内 DNS。为 `blueking/bk-paasengine` 绑定集群管理员权限并准备长期访问令牌。安装前请核对集群授权范围，保护好 `paas3_initial_cluster.yaml`。
 3. **准备默认存储类并部署基础存储。** 已有唯一默认 StorageClass 时复用；没有默认类时，由配套快装脚本安装内置 `localpv`。使用内置 `localpv` 时，脚本等待 `local-storage` 出现 `Available`（可用）或 `Bound`（已绑定）的 PV。若等待超时，请检查节点挂载点和 `kube-system` 命名空间中的 provisioner。
 4. **分四批部署基础后台。** 第一批完成后，脚本根据当前网关 release 检查后置迁移和内置网关同步 Job，并核对 `bkiam` 公钥。续跑时，仅在复用网关且对应 Job 已不存在的情况下跳过等待。第二批就绪后，脚本创建服务虚拟用户、启用网关与权限中心 4.0 的对接，重新同步网关并检查本次 Job，再继续部署第三、四批。
-5. **初始化平台管理员。** 第四批部署完成后，脚本创建平台管理员并授权。
+5. **初始化平台管理员。** 第四批部署完成后，脚本创建平台管理员，并授予 API 网关、配置平台、开发者中心和作业平台在权限中心 4.0 的系统管理员角色。此步骤与权限中心超管、网关管理员等授权分开，不会给尚未部署的 SaaS 或扩展产品授权。续跑时会为已初始化的管理员重新确认并补齐这四项。
 
 安装完成后，在受控中控机从 `$INSTALL_DIR/blueking/environments/default/credentials-values.yaml` 的 `platformAdmin` 段获取[初始登录信息](#desktop-login)。密码不会打印到安装日志；`~/.config/blueking/env.sh` 保存账号名、内部标识、域名和集群指纹，不保存密码。
 

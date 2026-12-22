@@ -60,7 +60,7 @@ test -s "$INSTALL_DIR/saas/bk_vision.tgz" &&
 
 ## 同步权限模型
 
-确认两个模块已发布成功，且 `BKAPP_IAM_V4_CALLBACK_URL` 的协议、域名和应用路径与 `saas` 的实际生产入口一致，权限中心能够访问该回调。脚本发布和页面发布均需在 `saas` 模块的 Web 进程中执行权限模型同步：
+脚本首次发布到生产环境时，会在两个模块都发布成功后同步 `bk_vision` 的权限模型，再授予系统管理员。后续重发或续跑不会自动重同步现有模型。页面发布或脚本发布后仍未注册系统时，确认两个模块均已成功、`BKAPP_IAM_V4_CALLBACK_URL` 与 `saas` 实际生产入口一致且权限中心能够访问，再在 `saas` 模块的 Web 进程中手工同步：
 
 ```bash
 kubectl -n bkapp-bk0us0vision-prod get deploy
@@ -68,7 +68,13 @@ kubectl -n bkapp-bk0us0vision-prod exec deploy/bk0us0vision-m-saas--web -- \
   /app/.heroku/python/bin/python manage.py sync_iam_v4_model --apply
 ```
 
-如命名空间、Deployment 名或 Python 路径不同，以实际生产工作负载和应用运行时为准；不要在 `pageshot` 容器执行。同步后，在权限中心确认已注册 `bk_vision` 并能看到权限模型，再按需为实际用户授权。
+如命名空间、Deployment 名或 Python 路径不同，以实际生产工作负载和应用运行时为准；不要在 `pageshot` 容器执行。同步后，在权限中心确认已注册 `bk_vision` 并能看到权限模型。页面发布，或脚本发布成功但授权失败时，在中控机补授权，不必重新发布：
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_vision
+```
 
 ## 授予应用管理权限
 

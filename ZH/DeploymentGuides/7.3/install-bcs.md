@@ -36,9 +36,12 @@ helmfile -f 03-bcs.yaml.gotmpl sync
 
 ## 授权网关权限
 
+确认权限中心已注册容器管理平台（`bk_bcs_app`）后，在中控机执行。系统管理员与两个网关的管理员是不同角色。
+
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_bcs_app
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-bcs bcs-api-gateway
 ```
 

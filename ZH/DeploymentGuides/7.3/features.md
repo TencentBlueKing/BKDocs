@@ -64,7 +64,20 @@
 | 平台管理员（实体用户） | `platformAdmin.loginName`、`platformAdmin.password` | 登录蓝鲸桌面和管理平台。新装随机生成登录名和初始密码；快装直接读取这两项初始化管理员，不提示输入，也不将这两项传给 Helm。见[获取初始登录信息](install-bkce.md#desktop-login)。 |
 | 服务虚拟用户 | `bkAdminVirutalUser` | 供配置平台、作业平台、权限中心、节点管理等组件进行服务间调用。仅随机生成登录名；无密码，不能登录蓝鲸桌面。字段名沿用模板中的 `Virutal` 拼写。 |
 
-**登录名不是内部用户标识。** 为服务虚拟用户授权时，使用账号创建后通过 `bk-admin.sh vuser uid` 查询到的 `BK_USERNAME`，不要直接填写 `bkAdminVirutalUser` 中的登录名（`login_name`）。
+#### 登录名与内部用户标识
+
+**`LOGIN_NAME` 是登录名，`BK_USERNAME` 是蓝鲸内部用户标识。** 在蓝鲸 7.3 全新部署中，同一个账号的这两个值不是一回事：登录页识别实体用户的登录名；权限中心、开发者中心和桌面管理等接口使用 `BK_USERNAME`（用户管理中的 `tenant_user_id`）识别用户。内部标识在用户创建后查询取得，不能从登录名推算，也不应拿来登录。
+
+初始化完成后，部署流程将两个账号的登录名和内部标识写入中控机的 `~/.config/blueking/env.sh`。在新终端执行 `source "$HOME/.config/blueking/env.sh"` 后，可直接在后续运维命令中引用这些变量：
+
+| 环境变量 | 记录的值 | 什么时候用 |
+| --- | --- | --- |
+| `BK_DEFAULT_SUPERUSER_LOGIN_NAME` | 平台管理员的登录名，来自 `platformAdmin.loginName`。 | 在蓝鲸登录页输入它，并使用对应密码；也可用它查询该管理员的内部标识。 |
+| `BK_DEFAULT_SUPERUSER_BK_USERNAME` | 上面同一个管理员的内部标识。 | 给平台管理员授权、设置开发者中心管理员或给其添加桌面应用时使用，例如 `bk-admin.sh grant`、`bk-admin.sh su` 和 `add_user_desktop_app.sh -u`。 |
+| `BK_ADMIN_VIRTUAL_USER_LOGIN_NAME` | 服务虚拟用户的登录名，对应配置项 `bkAdminVirutalUser`。 | 创建或查询虚拟用户，以及填写明确要求虚拟用户 `login_name` 的组件配置时使用。它虽然叫登录名，但虚拟用户没有密码，不能登录蓝鲸桌面。 |
+| `BK_ADMIN_VIRTUAL_USER_BK_USERNAME` | 上面同一个虚拟用户的内部标识。 | 为虚拟用户授权，或给节点管理、BKBase 等组件传入要求 `bk_username` 的服务调用身份时使用。可用 `./scripts/bk-admin.sh vuser uid "$BK_ADMIN_VIRTUAL_USER_LOGIN_NAME"` 查询。 |
+
+> 名称后缀用来区分取值：登录页使用管理员的 `*_LOGIN_NAME`；运维命令要求 `BK_USERNAME` 时，则按授权对象选择管理员或虚拟用户对应的 `*_BK_USERNAME`。不要将两类账号或两种标识互换。具体变量以本环境为准，见[初始化平台管理员](manual-install-bkce.md#init-admin)。
 
 适配 7.3 的 SaaS 则通过 `BKPAAS_ADMIN_USERNAME` 读取服务虚拟用户的**登录名**，不再写死 `admin`。部署开发者中心时，Helmfile 将 `bkAdminVirutalUser` 传给 PaaS Chart 的 `apiserver.bkAdminUsername`；支持该变量的 PaaS 再将服务端 `ADMIN_USERNAME` 作为内置变量注入发布的 SaaS 模块。它不是实体管理员登录名、`BK_USERNAME`、中控机运维变量或脚本导入的自定义变量；使用配套版本时无需逐个应用手动添加。
 

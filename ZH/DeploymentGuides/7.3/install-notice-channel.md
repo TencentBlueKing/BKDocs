@@ -36,6 +36,8 @@ cd "$INSTALL_DIR/blueking"
 helmfile -f 06-bkcmsi.yaml.gotmpl sync
 ```
 
+通知渠道组件不单独注册权限中心 4.0 系统，不需要执行 `iam4 system`；通过下方命令配置渠道。
+
 ## 配置通知渠道
 
 可配置的渠道为 `mail`、`sms`、`voice` 和 `weixin`。先查看渠道配置模板，将 `mail` 换成实际使用的渠道即可查看对应模板：

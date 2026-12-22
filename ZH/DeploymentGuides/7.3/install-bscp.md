@@ -31,6 +31,16 @@ cd "$INSTALL_DIR/blueking"
 helmfile -f 06-bkbscp.yaml.gotmpl sync
 ```
 
+## 授予系统管理员
+
+部署成功且权限中心已注册服务配置中心（`bk-bscp`）后，在中控机执行：
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk-bscp
+```
+
 ## 添加桌面图标
 
 部署完成后，将「服务配置中心」设为默认桌面应用。用户首次打开蓝鲸桌面时，会自动获得该图标：

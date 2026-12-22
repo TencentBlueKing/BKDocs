@@ -258,11 +258,12 @@ kubectl -n bkbase get pods,pvc,jobs
 
 ### 添加桌面图标
 
-确认 BKBase 组件和初始化任务就绪后，将「运维基础计算平台」设为蓝鲸默认桌面应用，并为平台管理员添加图标：
+确认 BKBase 组件和初始化任务就绪，且权限中心已注册 `bkbase`。先授予系统管理员，再将「运维基础计算平台」设为蓝鲸默认桌面应用并为平台管理员添加图标：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bkbase
 ./scripts/set_desktop_default_app.sh -a 'bk_bkdata'
 ./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_bkdata'
 ```
@@ -425,8 +426,11 @@ helmfile -f 04-bkmonitor.yaml.gotmpl sync
 
 ### 授权网关权限
 
+确认迁移任务成功、权限中心已注册 `bk_monitorv3` 后，分别授予系统和网关管理员：
+
 ```bash
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_monitorv3
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-monitor
 ```
 
@@ -568,8 +572,11 @@ helmfile -f 04-bklog-search.yaml.gotmpl sync
 
 ### 授权网关权限
 
+确认迁移任务成功、权限中心已注册 `bk_log_search` 后，分别授予系统和网关管理员：
+
 ```bash
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_log_search
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-log-search
 ```
 

@@ -69,11 +69,12 @@ kubectl -n blueking get deploy,pods,jobs,ingress -l app.kubernetes.io/instance=b
 
 ## 授权网关权限
 
-在 API 网关确认 `bk-fara` 网关已发布后，为平台管理员授予网关管理权限：
+确认权限中心已注册系统 `bk-fara`、API 网关已发布同名网关后，为平台管理员分别授予系统和网关管理权限。权限中心的系统管理员不等于 BKFara 应用内的空间管理员。
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk-fara
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-fara
 ```
 

@@ -2,43 +2,32 @@
 
 消息通知中心（`bk_notice`）是**基础可选组件**，用于展示和配置站内公告及个人消息，不随基础套餐安装。不需要站内通知功能可跳过本页。需要发送邮件、短信、语音或企业微信消息时，另见[部署消息通知渠道](install-notice-channel.md)。
 
-## 部署并检查 SaaS
+确认[基础后台](install-bkce.md)和开发者中心可用，并已完成 [SaaS 镜像拉取检查](saas-node-pull-images.md)和 [PaaS 运行时上传](paas-upload-runtimes.md)。
 
-可在开发者中心页面手动部署，也可使用脚本自动上传安装包、导入环境变量并发布，任选一种方式。
+## 下载安装包
 
-确认基础后台和 PaaS 可用，并已完成 [SaaS 镜像拉取检查](saas-node-pull-images.md)和 [PaaS 运行时上传](paas-upload-runtimes.md)。应用版本以所用 7.3 制品清单和安装包信息为准，不要混用 7.2 的安装包。消息通知中心不在 `saas` 下载分组内，在中控机单独下载安装包，无需重复获取基础 SaaS 安装包：
+使用与本次蓝鲸 7.3 部署配套的 S-Mart 安装包，不要混用 7.2 的安装包。消息通知中心不在 `saas` 下载分组内，在中控机单独下载：
 
 <!-- TODO(发布前): 将通知中心安装包的下载命令切换为正式的 bkdl-7.3-stable.sh。 -->
 
 ```bash
 bkdl-7-devel.sh -r latest bk_notice
+test -s "$INSTALL_DIR/saas/bk_notice.tgz"
 ```
 
-### 在开发者中心页面部署
-
-下载配套的 S-Mart 安装包后，按[上传安装包](manual-install-saas.md#upload-bkce-saas)操作。直链待提供期间，可将中控机已下载的原始包复制到浏览器所在电脑后上传。
+如在开发者中心页面发布，可通过浏览器下载安装包。直链待提供期间，也可以将中控机已下载的原始包复制到浏览器所在电脑后上传，无需解压或重新打包。
 
 | 应用 | 应用 ID | 浏览器下载链接 |
 | --- | --- | --- |
 | 消息通知中心 | `bk_notice` | TODO 待提供 |
 
-上传后，在 `bk_notice` 的「应用配置 → 模块配置」中选择 `default` 模块，打开「环境变量」。按下表核对已有值，缺少的变量逐条新增，生效环境均选「全部环境」（`global`）。下表是 7.3 部署脚本默认导入的自定义变量，不包括 PaaS 自动注入的变量。
+## 部署并检查 SaaS
 
-示例以主域名 `example.com`、HTTPS 为例。请按实际部署替换主域名和访问协议；若应用访问地址做过自定义，以开发者中心显示的实际地址为准。CSRF 信任源用英文逗号分隔，`http://` 开头的兼容和开发地址请按实际使用情况核对，不要一律替换为 HTTPS。
-
-| 变量名 | 示例值 | 用途与取值说明 |
-| --- | --- | --- |
-| `BKAPP_APIGW_API_HOST` | `https://apps.example.com/bk--notice/` | API 网关访问通知中心的地址，填写通知中心的实际访问地址。 |
-| `BKAPP_CSRF_TRUSTED_ORIGINS` | `https://*.example.com,http://*.example.com,http://dev.nav.example.com:8000,https://local.example.com:8000` | CSRF 信任源，按实际访问协议和域名填写。 |
-| `BK_APIGW_PATH_PREFIX` | `1` | 用户态网关路径配置，按默认值填写字符串 `1`。 |
-| `BK_IAM_V4_APIGATEWAY_URL` | `https://bkapi.example.com/api/bkiam/prod/` | 权限中心 4.0 的 API 网关地址，使用本环境的 `bkapi` 域名，保留 `/api/bkiam/prod/`。 |
-| `BK_IAM_V4_CALL_BACK_URL` | `https://apps.example.com/bk--notice/` | 权限中心 4.0 回调通知中心的地址，填写通知中心的实际访问地址。 |
-
-保存变量后，进入「部署管理」，选择「生产环境」和 `default` 模块，选择与本次上传的安装包对应的版本，点击「部署至生产环境」。部署成功后，继续完成下文的应用授权和桌面入口配置，再验证访问。
+脚本部署和开发者中心页面部署任选其一。消息通知中心发布 `default` 模块，不需要像流程引擎一样预先生成回调密钥或模块间令牌。
 
 ### 使用脚本部署
 
-确认 `$INSTALL_DIR/saas/bk_notice.tgz` 已就位后，只部署通知中心：
+在中控机执行：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
@@ -46,19 +35,35 @@ source "$HOME/.config/blueking/env.sh"
 bash "$INSTALL_DIR/blueking/scripts/setup_bkce7_saas.sh" deploy bk_notice
 ```
 
-脚本默认把通知中心发布到生产环境（`prod`），也可加 `--env stag` 发布到预发布环境。已部署后如修改了 values 或专用覆盖文件，按[续跑与重新发布](manual-install-saas.md#saas-script-flow)执行 `deploy bk_notice --force` 重新导入变量并发布。
+脚本会导入安装包，根据部署 values 和 `environments/default/bk_notice-env-values.yaml.gotmpl` 生成页面部署所需的默认变量，按「全部环境」（`global`）保存，再发布 `default`。标准域名和访问协议下，无需先在开发者中心逐项填写。默认发布到生产环境（`prod`）；如需发布到预发布环境，可加 `--env stag`。
 
-在开发者中心确认目标环境发布成功。脚本按部署 values 和 `environments/default/bk_notice-env-values.yaml.gotmpl` 生成并导入变量，不需要照表逐项填写。如需覆盖默认值，按[覆盖 SaaS 的默认变量](manual-install-saas.md#customize-saas-env)配置 `environments/default/bk_notice-custom-values.yaml.gotmpl`，再重新发布。若已在开发者中心手动调整并希望保留，脚本发布时加 `--skip-default-env`。
+如实际入口或协议与默认值不同，按[覆盖 SaaS 的默认变量](manual-install-saas.md#customize-saas-env)配置 `environments/default/bk_notice-custom-values.yaml.gotmpl`。已部署后，执行 `deploy bk_notice --force` 重新导入并发布；若要保留在开发者中心手动修改的变量，重新发布时同时加 `--skip-default-env`，不要用它跳过首次配置。
 
-发布失败时，参见 [SaaS 部署问题案例](troubles/deploy-saas.md)。
+### 在开发者中心页面部署
+
+1. 按[上传安装包](manual-install-saas.md#upload-bkce-saas)操作，确认应用 ID 为 `bk_notice`。只上传不会导入下表中的部署脚本默认值，也不会发布应用。
+2. 在「模块配置 → 环境变量」选择 `default`，在首次发布前核对并补齐下表配置，生效环境选「全部环境」（`global`，与脚本一致）。示例使用 HTTPS 和主域名 `example.com`，请替换为实际协议、域名和应用路径。尚未发布时可用规划的入口配置，不需要先打开通知中心页面。
+
+   | 环境变量 | 示例值 | 用途与取值说明 |
+   | --- | --- | --- |
+   | `BKAPP_APIGW_API_HOST` | `https://apps.example.com/bk--notice/` | API 网关访问通知中心的应用根地址；如有自定义入口，填网关实际可达的地址。 |
+   | `BKAPP_CSRF_TRUSTED_ORIGINS` | `https://*.example.com` | 按实际访问协议和域名填写；多个来源用英文逗号分隔。表中是最简示例；仅在确有对应访问需求时添加 HTTP 或开发来源。 |
+   | `BK_IAM_V4_APIGATEWAY_URL` | `https://bkapi.example.com/api/bkiam/prod/` | **必填。** 使用当前环境的权限中心 4.0 生产网关地址；发布钩子同步权限模型时也会用到。 |
+   | `BK_IAM_V4_CALL_BACK_URL` | `https://apps.example.com/bk--notice/` | 标准部署可按示例显式填写，脚本默认填入。未配置时应用尝试使用平台提供的应用地址；若自动取到的地址不可达，显式填写权限中心能访问的应用根地址。应用会追加 `/iam/resource/api/v1/`，不要在变量里重复填写该路径。 |
+
+   `BKPAAS_ADMIN_USERNAME` 由开发者中心注入，无需手填或照抄固定账号。出站 HTTPS 默认校验证书；使用内网 CA 时，请在应用运行环境中信任相应 CA，或将 `BK_OUTBOUND_SSL_VERIFY` 设为容器内可读的 CA 证书文件路径。不需要为全新部署关闭 TLS 校验、放开跨平台查询或开启免用户认证发布。
+3. 按[开发者中心发布步骤](manual-install-saas.md#publish-saas-in-paas)，在「部署管理」选择生产环境、`default` 模块和本次上传的版本，再发布。发布钩子会初始化数据库和缓存表、同步权限模型和 API 网关、登记内置平台，无需先进入 Pod 手动执行。两种部署方式都应在开发者中心确认发布成功后，再继续下文的授权和访问验证。
+
+如果发布失败，先在部署日志里定位失败步骤。权限模型同步失败时，优先核对权限中心 4.0 网关地址和证书信任；其他问题参见 [SaaS 部署问题案例](troubles/deploy-saas.md)。
 
 ## 授权并添加桌面入口
 
-应用发布成功后，在中控机执行：
+发布成功且权限中心已注册 `bk_notice` 后，在中控机执行以下命令。脚本发布到生产环境时已自动授予系统管理员，可跳过 `iam4 system` 这一行；页面发布需手工执行。这里的系统 ID 是 `bk_notice`，不是网关名 `bk-notice`。
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_notice
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" bkapp bk_notice
 ./scripts/bk-admin.sh grant "$BK_ADMIN_VIRTUAL_USER_BK_USERNAME" bkapp bk_notice
 ./scripts/set_desktop_default_app.sh -a 'bk_notice'
@@ -72,6 +77,8 @@ source "$HOME/.config/blueking/env.sh"
 按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，确认蓝鲸桌面域名和 `apps.<主域名>` 均已解析到浏览器可达的蓝鲸入口地址，不要使用入口 Service 的 ClusterIP。解析生效后，用管理员账号登录蓝鲸桌面，点击「消息通知中心」；也可以直接访问开发者中心生产环境显示的应用地址（默认路径为 `apps.<主域名>/bk--notice/`）。
 
 使用 HTTPS 或调整过访问域名时，核对上述变量中的协议、域名及应用地址，尤其是 `BKAPP_APIGW_API_HOST`、`BKAPP_CSRF_TRUSTED_ORIGINS` 和 `BK_IAM_V4_CALL_BACK_URL`。手动部署时在开发者中心改值后重新发布 `default` 模块；脚本部署时按上文配置覆盖值后执行 `deploy bk_notice --force`。重新发布后，验证能否登录并打开通知中心页面。
+
+首次部署还应确认 `bk-notice` 网关已发布到生产环境，并验证权限预检、申请跳转和权限中心回调正常。若已有接入的子平台，可发布一条限定范围的测试公告，验证子平台能展示，再撤销该公告。页面可打开不代表公告下发链路已经验证。
 
 <a id="enable-notice" name="enable-notice"></a>
 

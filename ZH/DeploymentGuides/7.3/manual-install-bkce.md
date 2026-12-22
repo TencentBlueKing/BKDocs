@@ -6,11 +6,9 @@
 
 基础后台按依赖关系分成 4 层，依次部署 `seq=first`、`seq=second`、`seq=third`、`seq=fourth`。**完成每一层的检查后再进入下一层**；如果某个 release 或初始化 Job 失败，先处理当前层，不要继续执行后续命令。节点管理和 SaaS 在基础后台完成后分别部署。
 
-> **部署前确认**：API 网关的 `useLoginV3Url` 应保持 `true`（发布模板默认值），否则登录请求可能返回 404。另检查网关的 `bkItsmUrl` 是否指向本次部署的 IT 服务管理中心：若默认模板仍指向 `/bk--itsm`，请在 `environments/default/bkapigateway-custom-values.yaml.gotmpl` 合并下面这项，不要覆盖其余配置。前两层部署完成前，请保持 `bkapigateway.iamV4Enabled: false`（默认值），待服务虚拟用户创建后再按后文「创建服务虚拟用户并配置网关」开启。
+> API 网关已接入 IT 服务管理中心（`cw_aitsm`）。
 
-```yaml
-bkItsmUrl: "{{ .Values.bkDomainScheme }}://apps.{{ .Values.domain.bkDomain }}/cw--aitsm"
-```
+前两层部署完成前，请保持 `bkapigateway.iamV4Enabled: false`（默认值），待服务虚拟用户创建后再按后文「创建服务虚拟用户并配置网关」开启。
 
 | 部署层 | 主要组件 | 进入下一层前确认 |
 | --- | --- | --- |
@@ -68,6 +66,14 @@ kubectl -n blueking get deploy,pods,jobs
 ```
 
 权限中心对接 IT 服务管理中心的系统令牌由[凭据脚本](custom-values.md#prepare-credentials)生成，部署时自动注入，无需手工生成或修改。确认 `bk-iam-v4` 的工作负载已就绪、初始化任务已完成，再创建服务虚拟用户。
+
+<a id="grant-iam4-system-admin"></a>
+
+#### 权限中心 4.0 的系统管理员授权
+
+`bash -o pipefail ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" iam4 system bk_job` 用于将平台管理员追加为作业平台的系统管理员。**此处先了解命令，不要立即执行**：先[初始化平台管理员](#init-admin)，再在对应产品部署成功、权限模型同步并注册后执行。可将 `bk_job` 换成相应产品文档中的系统 ID；它不一定等于网关名、应用 ID 或 Helm release 名。
+
+`iam4 system` 不替代权限中心超管（`iam4 super`）、网关管理员（`gw`）或开发者中心应用管理员（`bkapp`）。命令使用 `BK_USERNAME`（内部用户标识），不是登录名。重复运行会保留已有管理员；若提示系统不存在，检查注册或同步是否成功，再只重试授权。部署时请显式指定所需系统，不使用 `system ALL`，因为它按脚本中的固定清单展开，可能包含尚未部署的产品。
 
 #### 创建服务虚拟用户并配置网关
 
@@ -142,16 +148,10 @@ helmfile -f base-blueking.yaml.gotmpl -l name=bkpaas-app-operator -l name=bk-app
 
 > **重点关注 `bkpaas3-apiserver-init-data` Job。** 首次部署时，这个数据初始化任务预计需要 **10～20 分钟**。即使 API 服务 Pod 已就绪，也要等本次初始化成功后再进入第 4 层。
 
-开发者中心的 Helmfile 模板超时为 900 秒。下面的命令只将 `bk-paas` 的 Helm 等待时间延长到 30 分钟，为首次初始化留出余量：
+部署开发者中心：
 
 ```bash
 helmfile -f base-blueking.yaml.gotmpl -l name=bk-paas sync --args "--timeout=30m"
-```
-
-在中控机另开一个终端观察 Job：
-
-```bash
-kubectl -n blueking get jobs --watch
 ```
 
 Job 名称可能带修订号后缀。用本次部署的完整 Job 名替换下方的 `JOB_NAME`。同一个 Job 重试时会保留失败的 Pod，直接查看 Job 日志可能读到上一次尝试。先按创建时间列出 Pod，再核对最新一次尝试的初始化结果。下例匹配 `alpha.106` 的六项成功记录，其他版本以配套 Job 为准。
@@ -187,7 +187,7 @@ helm -n blueking status bk-job
 kubectl -n blueking get pods,jobs,ingress
 ```
 
-确认作业平台 release 为 `deployed`、工作负载就绪。然后配置用户侧 DNS、初始化平台管理员，登录后验证业务访问。
+确认作业平台 release 为 `deployed`、工作负载就绪、初始化任务成功。然后配置用户侧 DNS，并在[初始化平台管理员](#init-admin)时统一授予 API 网关（`bk_apigateway`）、配置平台（`bk_cmdb`）、开发者中心（`bk_paas3`）和作业平台（`bk_job`）的系统管理员。管控平台等未单独注册权限系统的基础组件无需执行这项授权。
 
 ## <a id="hosts-in-user-pc"></a>配置用户侧的 DNS
 
@@ -233,9 +233,13 @@ cd "$INSTALL_DIR/blueking"
 
 ## <a id="init-admin"></a>初始化平台管理员
 
-使用[凭据准备](custom-values.md#prepare-credentials)中生成的 `environments/default/credentials-values.yaml` 中的 `platformAdmin` 段创建平台管理员。不需要手动设置登录名或密码。该账号用于登录蓝鲸桌面，与服务虚拟用户、用户管理内置维护账号均不同。
+在中控机的 `$INSTALL_DIR/blueking` 目录按以下步骤操作。查询到的账号标识保存在当前 Shell 中，请在同一终端完成查询、授权和保存。**每一步成功后再继续**；失败时先排查当前步骤，不要从头重复创建账号。
 
-首次创建时，在中控机的 `blueking/` 目录执行下方命令。脚本通过标准输入传递凭据，不会把密码放在 `kubectl` 命令参数中或打印到终端。续跑时，若已创建该账号，请跳到下方的 UID 查询和授权步骤。若创建结果不明确，先核对账号，避免重复创建。
+### 1. 创建平台管理员账号
+
+使用[凭据准备](custom-values.md#prepare-credentials)时生成的 `environments/default/credentials-values.yaml` 中的 `platformAdmin` 配置，无需手动设置登录名或密码。这个账号用于登录蓝鲸桌面，与服务虚拟用户、用户管理内置维护账号不同。
+
+首次创建时执行下方命令。脚本通过标准输入传递凭据，不会把密码放在 `kubectl` 命令参数中或打印到终端。如果已确认该账号存在，直接进入下一步；若创建结果不明确，先核对账号是否存在。
 
 ```bash
 (
@@ -252,41 +256,70 @@ runpy.run_path("manage.py", run_name="__main__")
 )
 ```
 
-查询管理员和服务虚拟用户的内部标识（UID），再按 UID 授权。用户管理所用的 Django 版本不同，`shell` 支持的选项也不同。下方命令会先检查帮助信息，仅在支持时使用 `--no-imports`。如果查询不到唯一 UID、两个 UID 相同或任一授权失败，立即停止。
+### 2. 查询管理员和服务虚拟用户的 UID
 
-授权完成才写入 `~/.config/blueking/env.sh`，只保存登录名和内部标识。若文件已存在，先核对它属于哪套环境，保留原文件并按实际情况合并配置，不要覆盖其他环境的账号。
+授权需要的是用户管理的内部标识（`BK_USERNAME`），不是登录名。下方命令会检查 Django `shell` 的帮助信息，仅在支持时使用 `--no-imports`。如果查不到唯一 UID 或两个 UID 相同，不要继续授权。
 
 ```bash
-(
+unset admin_login admin_uid virtual_login virtual_uid
+if admin_identity=$(
   set +x
   set -euo pipefail
-  umask 077
-  source scripts/lib/env_values.sh
+  source scripts/lib/env_values.sh || exit 1
   credentials_file=environments/default/credentials-values.yaml
-  admin_login=$(yq -er '.platformAdmin.loginName | select(test("^[a-z][a-zA-Z0-9_]{8,31}$"))' "$credentials_file")
-  virtual_login=$(bk_merge_env_values environments/default '.bkAdminVirutalUser')
+  admin_login=$(yq -er '.platformAdmin.loginName | select(test("^[a-z][a-zA-Z0-9_]{8,31}$"))' "$credentials_file") || exit 1
+  virtual_login=$(bk_merge_env_values environments/default '.bkAdminVirutalUser') || exit 1
   [[ "$virtual_login" =~ ^[a-zA-Z][a-zA-Z0-9_]{8}$ ]] || exit 1
 
   user_shell=(kubectl -n blueking exec deploy/bkuser-web -c main -- python manage.py shell)
-  options=$("${user_shell[@]}" --help)
+  options=$("${user_shell[@]}" --help) || exit 1
   if [[ "$options" == *--no-imports* ]]; then user_shell+=(--no-imports); fi
   admin_uid=$("${user_shell[@]}" --no-startup --verbosity 0 -c "
 from bkuser.apps.tenant.models import TenantUser
 from bkuser.apps.data_source.constants import DataSourceTypeEnum
 row = TenantUser.objects.get(tenant_id='default', data_source__type=DataSourceTypeEnum.REAL, data_source_user__username='$admin_login')
-print(row.id if row.id is not None else '')")
-  adminctl=(bash -o pipefail ./scripts/bk-admin.sh)
-  virtual_uid=$("${adminctl[@]}" vuser uid "$virtual_login")
+print(row.id if row.id is not None else '')") || exit 1
+  virtual_uid=$(bash -o pipefail ./scripts/bk-admin.sh vuser uid "$virtual_login") || exit 1
   [[ "$admin_uid" =~ ^[a-zA-Z0-9_-]+$ && "$virtual_uid" =~ ^[a-zA-Z0-9_-]+$ &&
      "$admin_uid" != "$virtual_uid" ]] || exit 1
+  printf '%s %s %s %s\n' "$admin_login" "$admin_uid" "$virtual_login" "$virtual_uid"
+); then
+  read -r admin_login admin_uid virtual_login virtual_uid <<< "$admin_identity"
+else
+  printf '查询账号标识失败，请先核对凭据和用户管理状态。\n' >&2
+fi
+unset admin_identity
+```
 
+### 3. 授予权限中心权限
+
+先刷新用户缓存，再授予平台管理员和服务虚拟用户权限中心超级管理员权限。最后，仅为平台管理员追加 API 网关、配置平台、开发者中心和作业平台的[系统管理员权限](#grant-iam4-system-admin)。
+
+```bash
+(
+  set -euo pipefail
+  : "${admin_uid:?请先查询平台管理员 UID}" "${virtual_uid:?请先查询服务虚拟用户 UID}"
+  adminctl=(bash -o pipefail ./scripts/bk-admin.sh)
   "${adminctl[@]}" flush user
   "${adminctl[@]}" grant "$virtual_uid" iam4 super
   "${adminctl[@]}" grant "$admin_uid" iam4 super
+  "${adminctl[@]}" grant "$admin_uid" iam4 system bk_apigateway bk_cmdb bk_paas3 bk_job
+)
+```
+
+### 4. 授予开发者中心、网关和制品库权限
+
+以下权限只授予平台管理员。制品库网关凭据通过标准输入传递，命令会检查 HTTP 和业务返回码。
+
+```bash
+(
+  set +x
+  set -euo pipefail
+  : "${admin_uid:?请先查询平台管理员 UID}"
+  adminctl=(bash -o pipefail ./scripts/bk-admin.sh)
   "${adminctl[@]}" su "$admin_uid" paas
   "${adminctl[@]}" grant "$admin_uid" gw ALL
 
-  # 通过标准输入传递制品库网关凭据，并检查 HTTP 和业务返回码。
   auth_header=$(helm -n blueking get values -a bk-repo |
     yq -o=json '.gateway.authorization' - |
     jq -er 'select(type == "string" and length > 0 and (test("[[:cntrl:]]") | not)) |
@@ -299,6 +332,19 @@ print(row.id if row.id is not None else '')")
     jq -es 'length == 1 and .[0].code == 0' >/dev/null
 
   unset auth_header
+)
+```
+
+### 5. 设置桌面默认应用并保存账号标识
+
+前面的授权都成功后，再设置新建桌面的默认应用，并将登录名和 UID（不含密码）保存到 `~/.config/blueking/env.sh`。若文件已存在，先确认它属于哪套环境，保留原文件并按实际情况合并，不要覆盖其他环境的账号。
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  : "${admin_login:?请先查询平台管理员登录名}" "${admin_uid:?请先查询平台管理员 UID}" \
+    "${virtual_login:?请先查询服务虚拟用户登录名}" "${virtual_uid:?请先查询服务虚拟用户 UID}"
   ./scripts/set_desktop_default_app.sh -a 'bk_usermgr,bk_job'
   install -d -m 700 "$HOME/.config/blueking"
   set -o noclobber
@@ -307,7 +353,11 @@ print(row.id if row.id is not None else '')")
 )
 ```
 
-用新建管理员登录蓝鲸桌面（部署时配置的主域名），在权限中心确认管理员与服务虚拟用户均有超级管理员权限。确认平台管理员可管理开发者中心、制品库和已授权网关。服务虚拟用户只用于内部调用，不用于登录。打开新终端后，先执行 `source "$HOME/.config/blueking/env.sh"`，再运行依赖账号标识的部署命令。如果该中控机账号只用于管理这套蓝鲸环境，也可按本机约定在 Bash 初始化文件中加载该文件；同一账号管理多套环境时，应在执行命令前手动确认并加载对应文件。
+打开新终端后，先执行 `source "$HOME/.config/blueking/env.sh"`，再运行依赖账号标识的部署命令。如果该中控机账号只用于管理这套蓝鲸环境，也可按本机约定在 Bash 初始化文件中加载该文件；同一账号管理多套环境时，应在执行命令前手动确认并加载对应文件。
+
+### 6. 登录并验证
+
+用新建管理员登录蓝鲸桌面（部署时配置的主域名）。在权限中心确认管理员与服务虚拟用户均有超级管理员权限，并核对平台管理员已获得上面四个系统的系统管理员权限。再确认平台管理员可管理开发者中心、制品库和已授权网关。服务虚拟用户只用于内部调用，不用于登录。
 
 检查桌面是否有「用户管理」和「作业平台」。设置默认应用只影响新建桌面。如果管理员的桌面已创建且缺少图标，登录一次桌面后，在中控机按需补齐缺失的应用。
 

@@ -68,11 +68,12 @@ kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- \
 
 ## 授权网关权限
 
-确认 `bk-aidev` 网关已发布后，为平台管理员授予该网关的管理权限。这一步不替代部署前为 `bk_aidev` 应用授予的下游 API 调用权限。
+完成 AIDev 初始化，且权限中心已注册 `bk_aidev`、API 网关已发布 `bk-aidev` 后，为平台管理员分别授予系统和网关管理权限。这两项都不替代部署前为 `bk_aidev` 应用授予的下游 API 调用权限。
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
+bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_aidev
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-aidev
 ```
 
