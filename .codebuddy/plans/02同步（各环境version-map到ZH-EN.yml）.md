@@ -38,6 +38,8 @@ todos:
 ## 核心功能
 
 - **按段同步版本号**：以各环境自身 `version-map.yml` 为只读基准，将目标文件中对应段（这三个环境目前只有 `7.3` 段）的链接版本号，替换为基准同段同产品的取值；Index/Doc 行同步改。
+- **key 前缀自动修复**：每个大版本段内，`Index:` 行之后到 `Doc:` 行之前为 Index 区，其下所有行 key 必须以 `Index` 开头；`Doc:` 行之后为 Doc 区，其下所有行 key 必须以 `Doc` 开头。发现前缀写错时自动修复：先去掉 key 开头的错误前缀（`Index` 或 `Doc` 或其错拼，如 `Inde`、`Indx`、`Docx`），再补上本区正确前缀。例：Index 区 `IndeBKAIDev`→`IndexBKAIDev`；Doc 区的 `IndexBKBase`→`DocBKBase`（须完整去掉 `Index` 再加 `Doc`，不能得到 `DocxBKBase`）。修复只改 key 名，不改该行其他字段。修复点记入修正点表格。
+- **重复行检测**：同一大版本段内、同一区（Index 区或 Doc 区）中，同一个 key 出现 2 次及以上即为「重复行」，命中后按异常原因「重复行」逐条输出（行号取重复出现的行）。跨版本段出现相同 key 属正常（各版本段都有同类导航项），不算重复行。重复行不自动删除，只报异常，是否去重由用户决定。
 - **原始文本解析基准**：按文本读取 `version-map.yml`（段头 `^\d+\.\d+:`、键值 `^    key: value`），去掉引号后按字面保存。**不要用 YAML 解析器**：`1.30`、`3.10` 会被解析成 `1.3`、`3.1`。
 - **三方产品目录一致检查**：以各环境 `version-map.yml` 各段 key 为准做三方核对：version-map key、`ZH.yml` / `EN.yml` 链接第二列中的产品目录名、`ZH/` / `EN/` 下的实际产品目录名必须逐字一致。配置路径写了 version-map 对应段没有的产品：异常原因「该产品 @config/<env>/version-map.yml 不存在」；配置路径产品目录名与 version-map 对应段 key 逐字不一致：异常原因「产品目录不一致」。命中任一配置侧原因后该产品该行不再重复报路径类异常。目录侧对比以 version-map 为基准：只检查 version-map key 是否有同名实际目录；version-map 没有的实际目录一律忽略，不报多余目录。不做 alias、大小写、连字符变体归并。
 - **链接第二列判定（按第二段是否为版本号分流）**：非版本号的相对路径→存在就不管、不存在列异常「路径不存在」；超链接（http/https）→未违反规定（含 `?` 必须加引号）就不管、违反则列异常「超链接不合规」。是版本号则按基准同步，同步后按配置产品是否在 version-map、三方产品目录一致检查、路径校验判定。
@@ -72,7 +74,7 @@ todos:
 ## 输出格式
 
 - 输出分两部分：修正点表格、异常清单。
-- 有修正点（版本号同步改动、可确定笔误修正等实际改写目标 ZH.yml/EN.yml 的地方）时，先输出修正点表格，四列：`文件` | `行号` | `原值(错误值)` | `新值`；文件取 `config/<env>/language/ZH.yml` 或 `config/<env>/language/EN.yml`；无修正点时不输出。
+- 有修正点（版本号同步改动、可确定笔误修正、key 前缀修复等实际改写目标 ZH.yml/EN.yml 的地方）时，先输出修正点表格，五列：`环境` | `文件` | `行号` | `原值(错误值)` | `新值`；`环境` 取 prod-cloud / prod-sg / prod-private；`文件` 取 `config/<env>/language/ZH.yml` 或 `config/<env>/language/EN.yml`；无修正点时不输出。修正点必须带环境列，便于定位是哪个环境目录出错。
 - 异常清单按环境分块，每块分 ZH、EN 两段；每段只输出三列表格：`行号` | `路径` | `异常原因`；没有异常写「无」。
 - 不输出段、key、文件、历史说明、修正历史、举例；失效路径同时记入本文件「已知失败项」。
 
@@ -83,6 +85,7 @@ todos:
 - `路径不存在`：version-map 有对应 key，配置路径产品目录名与 key 一致，但实际路径不对（含版本目录不存在）；非版本号相对路径不存在也用此原因。
 - `找不到简介文件`：版本目录存在但指定简介文件找不到。
 - `超链接不合规`：超链接违反 `ZH.yml` / `EN.yml` 规定（含 `?` 的链接必须加引号）。
+- `重复行`：同一大版本段内、同一区（Index 区或 Doc 区）中同一个 key 出现 2 次及以上。
 
 ## 执行步骤
 
@@ -93,6 +96,183 @@ todos:
 5. 未经用户要求不提交 Git。
 
 ## 已知失败项（02同步执行后逐条记入）
+
+### 2026-12-22 第十二次执行（用户再次要求 02 后执行）
+
+六文件版本不一致均为 0，行数与执行前一致，无修正点，无重复行异常。按环境分 ZH/EN，每行格式为「行号 / 路径 / 异常原因」。
+
+#### prod-cloud
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-sg
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-private
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+首页失效路径：prod-cloud EN L19、prod-sg EN L19、prod-private EN L19（均为 `VersionLog/7.3/v72.md`）。
+找不到类似简介页的文件：`VersionLog/7.3/v72.md`（EN 三个环境）无对应文件。EN 的 `AITSM/4.0/` 无英文文档，按 EN 段单调性前置判断忽略。
+ZH.yml / EN.yml 注释违规：无。
+
+### 2026-12-22 第十一次执行（用户要求 02 后执行）
+
+六文件版本不一致均为 0，行数与执行前一致，无修正点。按环境分 ZH/EN，每行格式为「行号 / 路径 / 异常原因」。重复行只在异常表格中以「重复行」原因逐条输出，不单独提示；是否去重由用户决定。
+
+#### prod-cloud
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-sg
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-private
+
+ZH（2 条）：
+- L64 / `DocBkAidev` / 重复行
+- L65 / `DocBkAidev` / 重复行
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+首页失效路径：prod-cloud EN L19、prod-sg EN L19、prod-private EN L19（均为 `VersionLog/7.3/v72.md`）。
+找不到类似简介页的文件：`VersionLog/7.3/v72.md`（EN 三个环境）无对应文件。EN 的 `AITSM/4.0/` 无英文文档，按 EN 段单调性前置判断忽略。
+ZH.yml / EN.yml 注释违规：无。
+
+### 2026-12-22 第十次执行（用户要求 02 修正点带环境目录列后执行）
+
+六文件版本不一致均为 0，行数与执行前一致。修正点 2 处（prod-private ZH.yml key 前缀修复），修正点表格（带环境列）：
+
+| 环境 | 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- | --- |
+| prod-private | config/prod-private/language/ZH.yml | 70 | DoPaaS | DocPaaS |
+| prod-private | config/prod-private/language/ZH.yml | 72 | IndexUserManage | DocUserManage |
+
+按环境分 ZH/EN，每行格式为「行号 / 路径 / 异常原因」。重复行只在异常表格中以「重复行」原因逐条输出，不单独提示；是否去重由用户决定。
+
+#### prod-cloud
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-sg
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-private
+
+ZH（2 条）：
+- L64 / `DocBkAidev` / 重复行
+- L65 / `DocBkAidev` / 重复行
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+首页失效路径：prod-cloud EN L19、prod-sg EN L19、prod-private EN L19（均为 `VersionLog/7.3/v72.md`）。
+找不到类似简介页的文件：`VersionLog/7.3/v72.md`（EN 三个环境）无对应文件。EN 的 `AITSM/4.0/` 无英文文档，按 EN 段单调性前置判断忽略。
+ZH.yml / EN.yml 注释违规：无。
+
+### 2026-12-22 第九次执行（用户 01/02 新增「重复行」异常原因后执行）
+
+六文件版本不一致均为 0，行数与执行前一致；无重复行异常。修正点 1 处（prod-private EN.yml L80：key `IndexBKBase` 位于 Doc 区，自动修复为 `DocBKBase`），修正点表格（带环境列）：
+
+| 环境 | 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- | --- |
+| prod-private | config/prod-private/language/EN.yml | 80 | IndexBKBase | DocBKBase |
+
+按环境分 ZH/EN，每行格式为「行号 / 路径 / 异常原因」。
+
+#### prod-cloud
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-sg
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-private
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+首页失效路径：prod-cloud EN L19、prod-sg EN L19、prod-private EN L19（均为 `VersionLog/7.3/v72.md`）。
+找不到类似简介页的文件：`VersionLog/7.3/v72.md`（EN 三个环境）无对应文件。EN 的 `AITSM/4.0/` 无英文文档，按 EN 段单调性前置判断忽略。
+ZH.yml / EN.yml 注释违规：无。
+
+### 2026-12-22 第八次执行（用户要求 02 也加入 key 前缀检查修复功能后执行）
+
+已将「key 前缀自动修复」规则写入本计划（核心功能第 2 条），并对三个环境 6 个文件执行 key 前缀检查：0 处错误（当前均正确）。六文件版本不一致均为 0，行数与执行前一致，无修正点。按环境分 ZH/EN，每行格式为「行号 / 路径 / 异常原因」。
+
+#### prod-cloud
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-sg
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+#### prod-private
+
+ZH：无
+
+EN（2 条）：
+- L19 / `VersionLog/7.3/v72.md` / 路径不存在
+- L103 / `VersionLog/7.3/v72.md` / 路径不存在
+
+首页失效路径：prod-cloud EN L19、prod-sg EN L19、prod-private EN L19（均为 `VersionLog/7.3/v72.md`）。
+找不到类似简介页的文件：`VersionLog/7.3/v72.md`（EN 三个环境）无对应文件。EN 的 `AITSM/4.0/` 无英文文档，按 EN 段单调性前置判断忽略。
+ZH.yml / EN.yml 注释违规：无。
 
 ### 2026-12-22 第七次执行（用户再次要求操作02；以当前工作区文件为准）
 
@@ -586,3 +766,4 @@ EN（35 条，首页 12）：比 prod-cloud EN 多 `QuickStart/7.3/quick-start-v
   1. 首页路径是失效路径；
   2. 找不到类似简介页的文件；
   3. `ZH.yml` / `EN.yml` 中注释违反规定。
+- 重复行不属于上述单独提示项：重复行是检测出的异常，只在按环境分 ZH/EN 的异常表格中以「重复行」原因逐条输出，不额外单独提示用户；是否去重由用户决定。
