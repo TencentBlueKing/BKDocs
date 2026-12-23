@@ -94,7 +94,7 @@
     CMDB: 3.15
     DBM: 1.5
     DeploymentGuides: 7.2
-    DevelopGuide: 7.3
+    DevelopGuide: 7.2
     Devops: "3.0"
     DocumentationContributorGuide: 7.3
     downloads: 7.3
@@ -114,9 +114,6 @@
     UserManage: 2.5
     VersionLog: 7.2
     VideoTutorial: 7.3
-    BKAIDev: "1.0"
-    BKFara: "1.0"
-    BKMS: "1.0"
 7.3:
     BKAudit: 1.14
     BSCP: 2.5
@@ -130,7 +127,7 @@
     IAM: "4.0"
     JOB: 3.12
     LogSearch: 4.7
-    Monitor: 3.9
+    Monitor: 3.12
     BKFara: "1.0"
     NodeMgr: "3.0"
     PaaS: 1.8

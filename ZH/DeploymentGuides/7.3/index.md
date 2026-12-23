@@ -6,16 +6,16 @@
 
 | 项目 | 7.2 | 7.3 |
 | --- | --- | --- |
-| 用户管理与权限中心 | 用户管理 2.5、权限中心 1.10 | 默认部署[用户管理 3.1](../../UserManage/3.1/UserGuide/Introduce/README.md)和[权限中心 4.0](../../IAM/4.0/UserGuide/Introduce/README.md)，API 网关对接新版登录和权限服务。 |
-| 节点管理 | 节点管理 2.4 | 使用[节点管理 3.0](../../NodeMgr/3.0/UserGuide/Introduce/Overview.md)安装 Agent、管理 Proxy 和插件；旧版只保留监控平台所需的后端。 |
-| IT 服务管理中心 | ITSM 2.7（`bk_itsm`） | 基础 SaaS 使用[IT 服务管理中心 4.11](../../AITSM/4.11/UserGuide/Introduce/README.md)（`cw_aitsm`），处理权限中心 4.0 和 API 网关的审批。 |
-| 监控日志套餐 | 监控平台 3.9、日志平台 4.7；BKBase 文档对应 3.10 | 监控和日志平台均对应 8.0；[部署监控日志套餐](install-co-suite.md)时，先部署 BCS 和 BKBase 4.0，新增指标链路使用 VictoriaMetrics。 |
+| 用户管理与权限中心 | API 网关沿用原有的登录和权限服务 | 默认部署新版用户管理和权限中心，API 网关对接新版登录和权限服务。 |
+| 节点管理 | 通过节点管理安装 Agent、管理 Proxy 和插件 | 改用[新版节点管理](config-nodeman.md)安装 Agent、管理 Proxy 和插件；旧版只保留监控平台所需的后端。 |
+| IT 服务管理中心 | 基础 SaaS 使用 ITSM（`bk_itsm`） | 基础 SaaS 改用 IT 服务管理中心（`cw_aitsm`），处理权限中心和 API 网关的审批。 |
+| 监控日志套餐 | 可直接部署监控平台和日志平台 | [部署监控日志套餐](install-co-suite.md)时，先部署容器管理平台（BCS），再依次部署 BKBase、监控平台和日志平台。指标经 BKBase 写入 VictoriaMetrics，日志经 BKBase 清洗后仍写入 Elasticsearch。 |
 | 内置数据库与账号 | 默认使用 MySQL 8.0、MongoDB 4.4，平台管理员使用固定登录名 | 默认使用 MySQL 8.4、MongoDB 7.0；部署时分别生成平台管理员和服务虚拟用户的登录名。 |
 | 基础 SaaS 安装 | 后台与 SaaS 分阶段部署，可按需准备 PaaS 运行时 | 快装只装基础后台；部署基础 SaaS 前须[下载并上传全部 PaaS 运行时](paas-upload-runtimes.md)，再用独立 SaaS 脚本发布。 |
 
-其他配套产品的文档版本也有调整，例如[开发者中心](../../PaaS/1.8/UserGuide/Overview/README.md) `1.5 → 1.8`、API 网关 `1.17 → 1.25`、作业平台 `3.9 → 3.12`、容器管理平台 `1.29 → 1.31`、标准运维 `3.33 → 3.35`、流程引擎 `1.8 → 1.12`。AIDev 和 BKFara 作为 [AIOps 套餐](#aiops-suite)按需部署，不随基础套餐安装。
+AIDev 和 BKFara 作为 [AIOps 套餐](#aiops-suite)按需部署，不随基础套餐安装。
 
-蓝鲸产品的版本号用于查阅对应的产品文档，不是 Helm Chart 或镜像标签。部署请使用配套发布包。部署配置和默认行为见 [7.3 特性](features.md)，产品功能变化见[版本日志](../../VersionLog/7.3/v73.md)。
+部署配置和默认行为见 [7.3 特性](features.md)，产品功能变化见[版本日志](../../VersionLog/7.3/v73.md)。
 
 ## 部署前须知
 

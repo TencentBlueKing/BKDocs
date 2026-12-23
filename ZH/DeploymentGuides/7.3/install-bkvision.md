@@ -111,7 +111,7 @@ source "$HOME/.config/blueking/env.sh"
 
 ## 按需接入 BKBase 和 AIDev
 
-以下命令只修改 `bk_vision` 的 `saas` 模块生产环境。`env set` 只保存变量；命令成功后，在开发者中心打开 `bk_vision` → `saas` →「部署管理」→「生产环境」，重新发布当前已部署的版本，并确认部署成功。无需重新上传安装包或发布 `pageshot`，也不要用整应用的 `deploy bk_vision --force` 代替。
+以下命令只修改 `bk_vision` 的 `saas` 模块生产环境。`env set` 只保存变量；命令成功后，在开发者中心重发该模块的当前版本，或在确认本地安装包与当前运行版本一致后，使用 `deploy bk_vision --module saas --env prod --skip-default-env` 重发。无需重新上传安装包或发布 `pageshot`，也不要用整应用的 `deploy bk_vision --force` 代替。
 
 以下命令在中控机的同一个 Bash 终端执行。如果 PaaS 不在默认的 `blueking` 命名空间，先将 `NAMESPACE` 导出为实际的 PaaS 命名空间。
 

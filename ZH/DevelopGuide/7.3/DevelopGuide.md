@@ -25,6 +25,7 @@
 |权限中心接入 |权限中心 |该教程将帮助你将企业内已有的系统权限体系接入“蓝鲸智云权限中心”，实现企业内系统权限的统一管理。   |[开始学习](../../IAM/IntegrateGuide/HowTo/Guide.md) |
 |开源共建 |公共基础 |蓝鲸智云的各产品陆续在 GitHub 的 [TencentBlueKing](https://github.com/tencentblueking) 组织下开源，可以搜索对应的项目，学习如何参与蓝鲸智云的开源项目。 |[开始学习](./GithubContributorGuide.md) |
 |蓝鲸错误码 |公共基础 |学习各产品遵循的错误码规则，查找产品错误码对应的处理方案。 |[开始学习](../../DevelopGuide/7.2/ErrorCodeIndex.md) |
+|蓝鲸 API |公共基础 |所有 API 遵循 Restful 风格，详细接口以当前部署环境中的 API 网关文档为准。 |[开始学习](APIIndex.md) |
 
 
 <!--|计算平台插件开发 |计算平台 |该教程帮你将已经存储在计算平台的数据进行“可视化展示”、“自定义分析”等。 |[开始学习](../../BKBase/3.10/UserGuide/Introduction/intro.md) |-->

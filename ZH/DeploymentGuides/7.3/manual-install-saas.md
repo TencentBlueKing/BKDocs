@@ -17,6 +17,8 @@ cd "$INSTALL_DIR/blueking"
 source ~/.config/blueking/env.sh
 ```
 
+也可运行 `bash ./scripts/setup_bkce7_saas.sh deploy base`，按上述顺序发布三个基础应用。它不安装消息通知中心，也不替代后续的审批初始化和业务验收。
+
 <a id="saas-script-flow"></a>
 
 ### 一条命令如何发布一个 SaaS
@@ -37,7 +39,21 @@ source ~/.config/blueking/env.sh
 5. **导入变量，再发布模块。** 脚本校验变量并筛选出本次目标环境及 `global` 变量，通过开发者中心已有的接口导入；没有要导入的变量时，直接发布。渲染和导入使用临时文件，完成后清理，不把变量正文写入日志。随后脚本按安装包版本发起发布并等待结果。多模块应用逐个处理，当前模块失败且未恢复时，不继续发布后续模块。
 6. **执行应用收尾，再做业务验收。** 所需模块发布完成后，脚本按应用执行收尾，例如为配置平台 SaaS 配置访问地址、设置默认业务。生产环境会为已接入权限中心 4.0 的内置 SaaS 补齐系统管理员，再配置桌面入口；预发布不自动授权。若只在授权步骤失败，确认系统已注册后，按对应章节补授权即可，不必用 `--force` 重新发布。脚本不代做用户侧 DNS、审批初始化或业务验收。
 
-**续跑与重新发布：** 不加 `--force` 时，脚本可复用满足条件的已有模块，不为这些模块重复导入变量。修改 values 或专用覆盖文件后，如需应用到已部署的模块，按[覆盖 SaaS 的默认变量](#customize-saas-env)重新发布。若要保留开发者中心已手动修改的变量，使用 `--skip-default-env` 跳过本次默认变量和专用覆盖的导入。
+**续跑与重新发布：** 整应用发布时，不加 `--force` 可复用满足条件的已有模块，不为这些模块重复导入变量；加 `--force` 后即使安装包版本不变也重新发布，不会重传 SHA-256 相同的安装包。只需重发一个已部署的模块时，可用 `deploy <应用 ID> --module <模块> --env prod`，无需另加 `--force`。单模块发布使用本地安装包声明的已上传版本，不上传安装包、不登记 Redis，也不执行应用级收尾。首次安装仍使用整应用流程。修改 values 或专用覆盖文件后，按[覆盖 SaaS 的默认变量](#customize-saas-env)重新发布；若要保留开发者中心已手动修改的变量，加 `--skip-default-env` 跳过本次全部变量导入。BKFlow 单模块重发必须加此参数。
+
+<a id="preview-saas-deploy"></a>
+
+### 发布前预览（可选）
+
+先在计划执行的发布命令末尾加 `--dry-run`，例如：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --module web --env prod --dry-run
+```
+
+预览按应用和模块分块，列出安装包、Redis 计划、当前版本与目标版本、发布动作和应用收尾。变量差异先汇总「新增」「相同」「将覆盖」「无法比对」的数量，再列出变量名、作用范围和比对结果，需要关注的差异排在相同项之前。预览不显示值或描述；确需核对具体值时，使用[环境变量查询](#list-saas-env)。若 `global` 和目标环境已有同名项，会额外提示；另一作用范围的值不会在本次导入中被直接覆盖，但可能影响实际生效的值。
+
+预览不修改集群或 PaaS 配置，不登记 Redis，也不生成应用密钥。未注册的模块或无法读取的配置不视为一致；如发现「将覆盖」「无法比对」或版本变化，先核对再部署。如果要保留手工值，按[新增一个变量并保留已有配置](features.md#add-saas-env-keep-existing)单独写入，并加 `--skip-default-env` 重发。预览只是当前状态的检查，不能保证后续发布成功。
 
 <a id="download-base-saas"></a>
 <a id="saas-res-download"></a>
@@ -271,6 +287,38 @@ kubectl -n blueking exec deploy/bk-iam-saas-web -c main -- \
 - 开发者中心的 [PaaS 内置变量](../../PaaS/1.8/BaseGuide/topics/paas/builtin_configvars.md)和 Redis 等[增强服务注入的变量](../../PaaS/1.8/BaseGuide/topics/paas/services/modify_env.md)不等同于应用自定义变量。不要在自定义变量里覆盖平台保留变量，也不要用手工修改增强服务内置变量替代资源池配置。
 - `description` 是说明，`is_sensitive` 标记敏感值。密码、密钥、含鉴权信息的 Redis URL 不写入共享文档或日志。保存变量或变更值后，需要重新发布对应模块才会注入运行容器。
 
+<a id="list-saas-env"></a>
+
+### 查询环境变量：PaaS 已保存值与 values 渲染值
+
+在中控机的 `$INSTALL_DIR/blueking` 目录，用以下两个选项分别查询同一个应用和模块：
+
+```bash
+# 查看开发者中心已经保存的自定义变量，包括通过页面或 env set 保存的变量
+bash ./scripts/setup_bkce7_saas.sh env list --paas --app-code bk_cmdb_saas --module web --env prod
+
+# 查看本地 values 渲染后会交给导入步骤的变量，不写入 PaaS
+bash ./scripts/setup_bkce7_saas.sh env list --values --app-code bk_cmdb_saas --module web --env prod
+```
+
+- `--paas` 和 `--values` 二选一。输出按模块、作用范围分组。`--env` 默认 `prod`，改为 `stag` 时列出 `global` 与 `stag`；同名不同范围分别显示，不合并成运行容器的最终值。
+- 省略 `--module` 时，`--paas` 列出 PaaS 已注册的所有模块，不需要本地安装包；`--values` 从本地安装包读取模块列表。显式指定 `--module` 可直接按该模块渲染，不需要安装包；请填写真实模块名，不要填 `shared`。
+- 普通变量显示具体值（带引号，换行等字符使用转义）；带敏感标记的值默认隐藏。确需查看时，在受控的交互终端加 `--show-sensitive`，不要重定向、接管道或分享终端输出。未标记敏感的值会正常显示，请勿把任何变量查询结果直接贴到工单或日志。
+- `--values` 不包含仅在 PaaS 保存的变量或发布时另行初始化的值（如 SOPS 的 `BKAPP_CALLBACK_KEY`）。BKFlow 需要已有的本地密钥文件，查询不会生成密钥。两种查询都不会写入配置或重新发布，也不读取 Pod 的最终环境。
+
+<a id="add-saas-env-keep-existing"></a>
+
+### 新增一个变量并保留已有配置
+
+已部署的 SaaS 如果只需要新增一个变量，先用 [`env list --paas`](#list-saas-env) 检查目标模块的 `global` 和目标环境中是否已有同名变量，再选择一种配置方式：
+
+| 配置方式 | 如何新增 | 如何发布并保留已有配置 |
+| --- | --- | --- |
+| **通过 values 文件配置（推荐用于非敏感配置）** | 将新变量合并到 `environments/default/custom.yaml` 的 `saas.<应用 ID>.<模块>` 下，保留已有定义，便于审计和回退。专用覆盖文件只能改已有值，不能新增变量。 | 先对目标模块执行 [`deploy --dry-run`](#preview-saas-deploy)。除计划新增的变量外，其他待导入项应显示「相同」；有意外差异时先核对，无法确认则改用下一种方式。确认后去掉 `--dry-run` 发布，**不加 `--skip-default-env`**，否则新变量不会导入。 |
+| **通过命令配置** | 用 [`env set`](#set-saas-env) 给目标模块和作用范围新增一项，**不加 `--overwrite`**。此操作只保存到 PaaS，不修改 values；也可在开发者中心页面单独新增。 | 只重发目标模块，并加 **`--skip-default-env`**，跳过整批变量导入，保留 PaaS 已保存的新变量及其他配置；也可从开发者中心页面重发。 |
+
+只想让变量生效、不想更换版本时，发布前先[查询已部署版本](#list-saas-versions)，确认与本地包目标版本一致。两种方式的完整示例见特性文档的[新增一个变量并保留已有配置](features.md#add-saas-env-keep-existing)。
+
 ### SaaS 的主要变量
 
 以下是部署和排查常用的变量。完整定义以安装包配套的 `environments/default/values.yaml` 中 `saas.<应用 ID>` 为准；动态取值见同目录的 `<应用 ID>-env-values.yaml.gotmpl`。不要照抄其他环境的连接信息。
@@ -307,13 +355,6 @@ kubectl -n blueking exec deploy/bk-iam-saas-web -c main -- \
 | `BK_PAAS_HOST`、`BKAPP_SAAS_URL`、`BKAPP_IAM_SERVICE`、`BKAPP_IAM_V4_APIGATEWAY_URL`、`BKAPP_IAM_V4_CALLBACK_URL` | 按实际入口生成访问地址和回调地址；`BKAPP_IAM_SERVICE` 默认 `"BK_IAM_V4"`。发布后仍需初始化审批资源。 |
 | `BKAPP_REDIS_URL`、`C_FORCE_ROOT` | 缓存地址从 `redis.*` 渲染，含敏感凭据；`C_FORCE_ROOT` 默认 `"True"`，用于启动 Celery Worker。 |
 
-### 选择修改方式
-
-| 需求 | 推荐方式 |
-| --- | --- |
-| 希望下次脚本发布仍沿用调整 | 在 [values 或专用覆盖文件](#customize-saas-env)中配置，再由脚本导入。 |
-| 只修改 PaaS 中的某个模块或环境 | 在页面修改，或用 [`env set`](#set-saas-env) 写入，再重新发布对应模块。若改用脚本发布且要保留已手动设置的值，加 `--skip-default-env`；它会跳过整次默认变量与专用覆盖的导入。 |
-
 <a id="customize-cmdb-saas-env"></a>
 <a id="customize-saas-env"></a>
 
@@ -331,13 +372,7 @@ BK_CMDB_MONGODB_MAX_IDLE_CONNS: "200"
 - 专用文件只覆盖已定义变量的值，优先于全局 `custom.yaml` 中相同变量的 `value`，不改变其作用范围、说明或敏感标记。应用级文件只填写各目标模块均定义的变量。只改某个模块时，使用 `<应用 ID>-<模块>-custom-values.yaml.gotmpl`，它优先于应用级文件。
 - 在全局 `custom.yaml` 定义新变量或修改元数据：`saas.<应用 ID>.shared` 适用于所有模块，`saas.<应用 ID>.<模块>` 可进一步覆盖，如 `saas.bk_cmdb_saas.web`。无需覆盖时不必创建专用文件。不要在专用文件中明文填写密码或密钥。
 
-首次部署使用对应应用的 `deploy` 命令即可。已部署的应用修改文件后，重新导入环境变量并发布：
-
-```bash
-bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --force
-```
-
-不要加 `--skip-default-env`，否则不会导入专用文件中的值。
+首次部署使用对应应用的 `deploy` 命令即可。对已部署的应用，修改专用覆盖文件后，按[通过 values 文件配置的发布步骤](#add-saas-env-keep-existing)先预览；除要修改的项外，其他待导入项应显示「相同」。只修改一个模块时，预览和发布都用 `--module` 指定该模块，不加 `--skip-default-env`。
 
 <a id="set-saas-env"></a>
 
@@ -351,7 +386,7 @@ bash ./scripts/setup_bkce7_saas.sh env set \
   --key BK_CMDB_MONGODB_MAX_IDLE_CONNS --value '200' --overwrite
 ```
 
-敏感变量请使用 `--is-sensitive --value-file FILE`，或用 `--value-file -` 从标准输入读取；文件内容按原样传入，不要额外加换行。保存后，在开发者中心重新发布对应模块；不要再用默认变量覆盖刚保存的值。此命令需要配套的 7.3 PaaS 支持 `upsert_config_var`。
+敏感变量请使用 `--is-sensitive --value-file FILE`，或用 `--value-file -` 从标准输入读取；文件内容按原样传入，不要额外加换行。保存后，按[通过命令配置的发布步骤](#add-saas-env-keep-existing)重发目标模块，避免刚保存的值被默认变量覆盖。此命令需要配套的 7.3 PaaS 支持 `upsert_config_var`。
 
 <a id="publish-saas-in-paas"></a>
 
@@ -363,5 +398,17 @@ bash ./scripts/setup_bkce7_saas.sh env set \
 2. 在应用的「部署管理」选择生产环境和正确模块。预编译包选择对应的镜像版本；源码包构建会使用前面上传的 PaaS 运行时。
 3. 点击「部署至生产环境」，查看部署日志。模块成功后，确认增强服务已绑定、应用进程没有连接或鉴权错误，并验证访问地址。
 4. 页面发布不会执行脚本的收尾。请按应用要求配置域名、默认业务，完成[审批初始化](#init-aitsm-approval)和[桌面授权与验收](#verify-saas-desktop)。
+
+<a id="list-saas-versions"></a>
+
+## 查询已部署的模块版本
+
+在中控机的 `$INSTALL_DIR/blueking` 目录执行：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh version list --app-code bk_sops --env prod
+```
+
+省略 `--module` 会列出该应用在开发者中心已注册的所有模块，加 `--module pipeline` 可只查一个模块。默认查 `prod`，可改为 `stag`。版本来自 PaaS 最近一次成功且未下架的发布记录，不是本地安装包的目标版本。未成功发布和已下架的模块无当前版本；有发布任务时另行标注，不把进行中的版本当作当前已部署版本。是否可用仍需检查工作负载和应用入口。
 
 下一步：[部署节点管理及安装 Agent](config-nodeman.md)。

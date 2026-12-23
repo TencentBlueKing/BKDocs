@@ -1,13 +1,21 @@
 ## API 文档
 
-
 ### 一、API 概述
 
-蓝鲸智云是一套私有化部署的软件，各产品将开放的能力，以 RESTful API 的形式接入 APIGateway，用户可以在 APIGateway 查看详细的 API 文档。当前文档提供了部分 API 文档，详细的 API 信息，以部署软件的版本为主。
+蓝鲸智云各产品将开放能力以 RESTful API 的形式接入 API 网关。详细的 API 信息以当前部署环境中的 API 网关文档为准，社区文档不再收录各产品的网关 API 明细。
 
-特别说明：私有化部署软件 APIGateway 文档访问入口 “ {domain}/docs/apigw-api ” 。
+V7.3 起，平台产品接口统一经 API 网关访问，不再提供 ESB 产品服务的更新与维护。
 
+### 二、查看 API 文档
 
- (说明：网关文档以部署环境中apigateway 里面的文档为准（实时/最新的/环境相关的），后续不放入社区)
+私有化部署环境中，可在 API 网关查看网关 API 文档和组件 API 文档。网关文档与当前部署版本、已接入网关和环境配置相关，请以实际部署环境为准。
 
- 
+访问入口：`{domain}/docs/apigw-api`
+
+API 网关自身的接口说明见 [蓝鲸 APIGateway API](../../APIGateway/1.25/APIDocs/README.md)，域名参考 `http://apigw.{domain}/docs/apigw-api/bk-apigateway`。
+
+### 三、调用说明
+
+调用网关 API 前，需要准备蓝鲸应用身份和用户身份，详见 [调用网关 API](../../APIGateway/1.25/UserGuide/HowTo/call-gateway-api.md)。
+
+如需通过命令行发现蓝鲸体系内公开 API，并支持跨网关调用，可使用 bkcli。

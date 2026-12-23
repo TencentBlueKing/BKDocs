@@ -203,13 +203,81 @@ bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas
 | 应用专用 `<应用 ID>-custom-values.yaml.gotmpl` | 覆盖该应用已有变量的值。例如在 `bk_cmdb_saas-custom-values.yaml.gotmpl` 中写 `BK_CMDB_MONGODB_MAX_IDLE_CONNS: "200"`。 |
 | 模块专用 `<应用 ID>-<模块>-custom-values.yaml.gotmpl` | 仅覆盖指定模块的同名变量，优先于应用专用文件。 |
 
+**`shared` 是同一个应用下所有模块的公共变量定义，不是一个可发布的模块。** 渲染某个模块时，脚本先读取 `saas.<应用 ID>.shared`，再合并 `saas.<应用 ID>.<模块>`；同名变量以模块中显式填写的字段为准，其余字段仍继承自 `shared`。只给一个模块用的变量，直接写在该模块下，不要放进 `shared`。
+
+例如，下面在 `custom.yaml` 中为标准运维各模块定义生产日志级别 `INFO`，只将 `pipeline` 模块的值改为 `WARN`（变量名仅为示例）：
+
+```yaml
+saas:
+  bk_sops:
+    shared:
+      APP_EXAMPLE_LOG_LEVEL:
+        env: prod
+        value: "INFO"
+    pipeline:
+      APP_EXAMPLE_LOG_LEVEL:
+        value: "WARN"
+```
+
+`shared` 决定**哪些模块继承**，`env` 决定变量在各模块的**哪个环境生效**。上例中 `pipeline` 仍继承 `env: prod`，因此预发布不导入这一项；如果只重发 `pipeline`，也不会把这次配置写入其他模块。
+
 应用和模块专用文件使用平铺的 `变量名: "值"` 格式，只改已定义变量的 `value`，不改作用范围（`env`）、说明（`description`）或敏感标记（`is_sensitive`）。
 
-### 已发布应用如何应用新值
+### 查询已保存值和本地渲染值
 
-- **让 values 或专用文件的改动生效**：使用 `deploy <应用 ID> --force` 重新导入并发布，不要加 `--skip-default-env`。不加 `--force` 时，脚本可能复用已部署的模块，不重新导入变量。
-- **保留 PaaS 中手动设置的值**：脚本重新发布时使用 `--skip-default-env`。它会跳过本次全部默认变量和专用覆盖的导入，不是只跳过某个变量。
-- **仅修改 PaaS 中的单个变量**：可在页面修改，或使用脚本的 [`env set`](manual-install-saas.md#set-saas-env)。`env set` 需配套 PaaS 支持 `upsert_config_var`，覆盖同名变量用 `--overwrite`，敏感值用 `--is-sensitive --value-file FILE`；保存后需重新发布对应模块。
+[用 `env list --paas` 和 `env list --values` 分别查询](manual-install-saas.md#list-saas-env)。前者反映开发者中心当前保存的配置，后者反映中控机上 values 合并后的渲染结果；两边不同通常说明页面改动尚未同步到 values，或本地改动尚未导入 PaaS。两种查询都不写入配置、不发布，也不代表 Pod 当前实际读取的值。
+
+<a id="add-saas-env-keep-existing"></a>
+
+### 新增一个变量并保留已有配置
+
+以配置平台 SaaS 的 `web` 模块为例，只给生产环境新增一个变量。请先在开发者中心或用 [`env list --paas`](manual-install-saas.md#list-saas-env) 确认该模块的生产和全局配置没有同名变量。下面的 `CMDB_EXAMPLE_FLAG` 仅为示例，实际请使用应用会读取的变量名。以下两种配置方式任选其一，配置后再执行发布命令。
+
+#### 方式一：通过 values 文件配置（推荐）
+
+将新变量合并到 `$INSTALL_DIR/blueking/environments/default/custom.yaml` 的对应节点，不要替换已有的 `saas:` 配置。建议将不含敏感值的配置纳入版本管理，便于审计变更、复核和回退。不要把明文密钥写进配置文件或版本库。
+
+```yaml
+saas:
+  bk_cmdb_saas:
+    web:
+      CMDB_EXAMPLE_FLAG:
+        env: prod
+        value: "true"
+        description: "示例开关"
+```
+
+此时新变量只保存在文件中，尚未写入开发者中心。发布前给相同部署命令加 [`--dry-run`](manual-install-saas.md#preview-saas-deploy)，按变量名和作用环境检查差异。**除计划新增的变量外，本次会导入的 `global` 和目标环境变量应显示「相同」**。若其他变量显示「新增」「将覆盖」或「无法比对」，先核对；无法确认时改用方式二，不要直接重新导入整批变量。预览不会输出变量值或写入 PaaS。
+
+#### 方式二：通过命令配置
+
+用 [`env set`](manual-install-saas.md#set-saas-env) 直接给目标模块新增一项，**不加 `--overwrite`**。命令只写入开发者中心，不会修改 values 文件，也不会自动发布。敏感值使用 `--is-sensitive --value-file FILE`，不要把明文密钥放在命令行上。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+bash ./scripts/setup_bkce7_saas.sh env set \
+  --app-code bk_cmdb_saas --module web --env prod \
+  --key CMDB_EXAMPLE_FLAG --value 'true' --description '示例开关'
+```
+
+### 重新发布模块使配置生效
+
+以下命令在 `$INSTALL_DIR/blueking` 执行。先用 `bash ./scripts/setup_bkce7_saas.sh deploy --help` 确认支持 `--module`。单模块发布使用本地安装包声明、且已上传到开发者中心的版本；如果只想让变量生效，先[查询该模块当前已部署的版本](manual-install-saas.md#list-saas-versions)，确认与本地包的目标版本一致。
+
+- **通过 values 文件配置**：核对无误后重新渲染并导入目标模块变量，再发布。**不要加 `--skip-default-env`**，否则新变量也不会被导入。
+
+  ```bash
+  bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --module web --env prod
+  ```
+
+- **通过命令配置**：确认 `env set` 成功后，加 `--skip-default-env`，跳过整批变量导入，保留已保存的新变量和原有配置。
+
+  ```bash
+  bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas \
+    --module web --env prod --skip-default-env
+  ```
+
+`--module` 仅重发指定的已部署模块，不上传安装包、不登记 Redis，也不执行域名、权限和桌面等应用级收尾。BKFlow 单模块重发必须加 `--skip-default-env`，请采用方式二，以保留现有回调密钥和模块间令牌。旧包不支持 `--module` 时，可先在开发者中心新增变量，再用页面重发当前版本。首次安装仍走整应用流程。发布后，核对新增变量已生效、原有配置未变化。
 
 详见[发布流程与取值优先级](manual-install-saas.md#saas-script-flow)、[常用环境变量](manual-install-saas.md#saas-environment-variables)和[覆盖默认变量](manual-install-saas.md#customize-saas-env)。
 

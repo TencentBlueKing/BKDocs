@@ -54,16 +54,12 @@
               name: {{ IndexBKAudit }}
             - 
               name: {{ IndexBKVision }}
-            - 
-              name: {{ IndexDBM }}
             -
               name: {{ IndexNetworkManagement }}
             - 
-              name: {{ IndexBKAidev }}
-            - 
               name: {{ IndexBKFara }}
             - 
-              name: {{ IndexBKMS }}
+              name: {{ IndexBSCP }}
         - 
           name: {{ IndexPaaSService }}
           children:
@@ -97,6 +93,8 @@
               name: {{ IndexDevelopStandard }}
             - 
               name: {{ IndexIAMAccess }}
+            - 
+              name: {{ IndexBKAIDev }}
         - 
           name: {{ IndexAtomService }}
           children:
@@ -113,7 +111,9 @@
             - 
               name: {{ IndexBKBase }}
             - 
-              name: {{ IndexBSCP }}
+              name: {{ IndexDBM }}
+            - 
+              name: {{ IndexBKMS }}
 -
   name: {{ Doc }}
   children:
@@ -146,12 +146,8 @@
               name: {{ DocBKAudit }}
             - 
               name: {{ DocBKVision }}
-            - 
-              name: {{ DocDBM }}
             -
               name: {{ DocNetworkManagement }}
-            -
-              name: {{ DocBkAidev }}
             - 
               name: {{ DocBKFara }}
         - 
@@ -187,6 +183,8 @@
               name: {{ DocDevelopStandard }}
             - 
               name: {{ DocIAMAccess }}
+            -
+              name: {{ DocBKAIDev }}
         - 
           name: {{ DocAtomService }}
           children:
@@ -202,6 +200,10 @@
               name: {{ DocDevops }}
             - 
               name: {{ DocBKBase }}
+            - 
+              name: {{ DocDBM }}
+            - 
+              name: {{ DocBKMS }}
     -
       name: {{ DocQuickUse }}
       children:
