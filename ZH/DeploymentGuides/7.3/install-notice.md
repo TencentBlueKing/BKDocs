@@ -42,14 +42,14 @@ bash "$INSTALL_DIR/blueking/scripts/setup_bkce7_saas.sh" deploy bk_notice
 ### 在开发者中心页面部署
 
 1. 按[上传安装包](manual-install-saas.md#upload-bkce-saas)操作，确认应用 ID 为 `bk_notice`。只上传不会导入下表中的部署脚本默认值，也不会发布应用。
-2. 在「模块配置 → 环境变量」选择 `default`，在首次发布前核对并补齐下表配置，生效环境选「全部环境」（`global`，与脚本一致）。示例使用 HTTPS 和主域名 `example.com`，请替换为实际协议、域名和应用路径。尚未发布时可用规划的入口配置，不需要先打开通知中心页面。
+2. 在「模块配置 → 环境变量」选择 `default`，在首次发布前核对并补齐下表配置，生效环境选「全部环境」（`global`，与脚本一致）。示例使用 HTTPS 和主域名 `bkce7.bktencent.com`，请替换为实际协议、域名和应用路径。尚未发布时可用规划的入口配置，不需要先打开通知中心页面。
 
    | 环境变量 | 示例值 | 用途与取值说明 |
    | --- | --- | --- |
-   | `BKAPP_APIGW_API_HOST` | `https://apps.example.com/bk--notice/` | API 网关访问通知中心的应用根地址；如有自定义入口，填网关实际可达的地址。 |
-   | `BKAPP_CSRF_TRUSTED_ORIGINS` | `https://*.example.com` | 按实际访问协议和域名填写；多个来源用英文逗号分隔。表中是最简示例；仅在确有对应访问需求时添加 HTTP 或开发来源。 |
-   | `BK_IAM_V4_APIGATEWAY_URL` | `https://bkapi.example.com/api/bkiam/prod/` | **必填。** 使用当前环境的权限中心 4.0 生产网关地址；发布钩子同步权限模型时也会用到。 |
-   | `BK_IAM_V4_CALL_BACK_URL` | `https://apps.example.com/bk--notice/` | 标准部署可按示例显式填写，脚本默认填入。未配置时应用尝试使用平台提供的应用地址；若自动取到的地址不可达，显式填写权限中心能访问的应用根地址。应用会追加 `/iam/resource/api/v1/`，不要在变量里重复填写该路径。 |
+   | `BKAPP_APIGW_API_HOST` | `https://apps.bkce7.bktencent.com/bk--notice/` | API 网关访问通知中心的应用根地址；如有自定义入口，填网关实际可达的地址。 |
+   | `BKAPP_CSRF_TRUSTED_ORIGINS` | `https://*.bkce7.bktencent.com` | 按实际访问协议和域名填写；多个来源用英文逗号分隔。表中是最简示例；仅在确有对应访问需求时添加 HTTP 或开发来源。 |
+   | `BK_IAM_V4_APIGATEWAY_URL` | `https://bkapi.bkce7.bktencent.com/api/bkiam/prod/` | **必填。** 使用当前环境的权限中心 4.0 生产网关地址；发布钩子同步权限模型时也会用到。 |
+   | `BK_IAM_V4_CALL_BACK_URL` | `https://apps.bkce7.bktencent.com/bk--notice/` | 标准部署可按示例显式填写，脚本默认填入。未配置时应用尝试使用平台提供的应用地址；若自动取到的地址不可达，显式填写权限中心能访问的应用根地址。应用会追加 `/iam/resource/api/v1/`，不要在变量里重复填写该路径。 |
 
    `BKPAAS_ADMIN_USERNAME` 由开发者中心注入，无需手填或照抄固定账号。出站 HTTPS 默认校验证书；使用内网 CA 时，请在应用运行环境中信任相应 CA，或将 `BK_OUTBOUND_SSL_VERIFY` 设为容器内可读的 CA 证书文件路径。不需要为全新部署关闭 TLS 校验、放开跨平台查询或开启免用户认证发布。
 3. 按[开发者中心发布步骤](manual-install-saas.md#publish-saas-in-paas)，在「部署管理」选择生产环境、`default` 模块和本次上传的版本，再发布。发布钩子会初始化数据库和缓存表、同步权限模型和 API 网关、登记内置平台，无需先进入 Pod 手动执行。两种部署方式都应在开发者中心确认发布成功后，再继续下文的授权和访问验证。
@@ -91,15 +91,18 @@ bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME
 后台产品统一使用全局开关 `bkNotice.enabled`。在中控机启用该开关，再按[部署步骤详解 —— 后台](manual-install-bkce.md#deploy-base)的分层顺序逐层同步基础后台 release，上一层完成后再执行下一层：
 
 ```bash
-cd "$INSTALL_DIR/blueking"
-yq -i '.bkNotice.enabled = true' environments/default/custom.yaml
-helmfile -f base-blueking.yaml.gotmpl -l seq=first sync
-helmfile -f base-blueking.yaml.gotmpl -l seq=second sync
-helmfile -f base-blueking.yaml.gotmpl -l seq=third sync
-helmfile -f base-blueking.yaml.gotmpl -l seq=fourth sync
+(
+  set -e
+  cd "$INSTALL_DIR/blueking"
+  yq -i '.bkNotice.enabled = true' environments/default/custom.yaml
+  helmfile -f base-blueking.yaml.gotmpl -l seq=first sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=second sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=third sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=fourth sync
+)
 ```
 
-如已部署节点管理，再同步第五层：
+如已部署节点管理（`bk-nodeman` / `bk-nodemgr`），再同步第五层：
 
 ```bash
 helmfile -f base-blueking.yaml.gotmpl -l seq=fifth sync
@@ -130,6 +133,7 @@ kubectl -n blueking exec \
 
 ```bash
 cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
 yq -i '.saas.bk_sops.shared.ENABLE_NOTICE_CENTER = {"env": "global", "value": "true", "description": "是否启用消息通知"}' environments/default/custom.yaml
 bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --force
 ```
@@ -138,6 +142,7 @@ bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --force
 
 ```bash
 cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
 yq -i '.saas.bk_cmdb_saas.web.BK_CMDB_ENABLE_BK_NOTICE.value = "true"' environments/default/custom.yaml
 bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --force
 ```
@@ -152,7 +157,7 @@ bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --force
 kubectl -n bkapp-cw0us0aitsm-prod exec deploy/cw0us0aitsm--web -c web -- /app/.heroku/python/bin/python manage.py register_notice
 ```
 
-执行注册命令，提示 “成功注册平台” 即开启成功。
+如实际命名空间、Deployment 名或 Python 路径不同，请先确认 `cw_aitsm` 生产工作负载后替换为实际值。执行注册命令，提示 “成功注册平台” 即开启成功。
 
 开启后，在各产品的通知设置中选择通知渠道并发送测试消息验证。
 

@@ -2,7 +2,7 @@
 
 容器管理平台（BCS）为容器监控和日志采集提供集群接入能力。先完成[基础套餐](install-bkce.md)，并确认基础集群的持久存储和制品库正常。需要观察容器数据时，先确保采集节点的 Agent 正常。
 
-## 确认 storageClass
+## 确认 StorageClass
 
 执行 `kubectl get storageclass`。容器管理平台的 `bcs.storageClass` 默认是 `local-storage`，若集群并未提供该类，请在 `environments/default/custom.yaml` 合并配置：
 

@@ -5,7 +5,7 @@
 > **与 7.2 的区别**
 >
 > - 7.2 的消息通知渠道（CMSI）由 API 网关的组件管理提供，渠道配置也在 API 网关中维护。
-> - 7.3 将消息通知渠道拆分为独立后台产品 `bk-cmsi`，按[部署消息通知渠道](#部署消息通知渠道)单独部署。
+> - 7.3 将消息通知渠道拆分为独立后台产品 `bk-cmsi`，按[部署消息通知渠道](#deploy-bkcmsi)单独部署。
 > - 7.3 的所有产品默认走 `bk-cmsi` 消息通知渠道，对应的 API 网关为 `bk-cmsi`（`bkapi.<主域名>/api/bk-cmsi/prod`）。渠道配置使用 `bk-admin.sh cmsi` 写入 `bk-cmsi`；配置后可以在 API 网关的 `bk-cmsi` 网关页面手动调试发送接口。
 > - 从 7.2 升级的环境不会自动迁移 API 网关组件管理中的原有渠道配置，部署 `bk-cmsi` 后需要重新配置渠道并验证。
 
@@ -26,6 +26,8 @@ INGRESS_SVC_IP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o js
 ./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bkcmsi.$BK_DOMAIN"
 ./scripts/control_coredns.sh list
 ```
+
+<a id="deploy-bkcmsi"></a>
 
 ## 部署消息通知渠道
 

@@ -283,7 +283,7 @@ flowchart LR
 
 ### 部署、配置与验收
 
-- **部署顺序**：7.3 按 BKBase v4 → 监控平台 → 日志平台部署，7.2 可直接部署监控和日志平台。BCS 不是套餐部署前置，仅使用容器监控、容器日志等功能时需部署 BCS 并纳管当前集群。BKBase 使用独立的 `bkbase-helmfile`，读取 BCS 网关凭据用于计算资源编排，默认复用基础套餐的 Redis 和 Elasticsearch，并部署 MySQL、HDFS、Doris 和 VictoriaMetrics。
+- **部署顺序**：7.3 需先部署 BCS，再按 BKBase v4 → 监控平台 → 日志平台部署，7.2 可直接部署监控和日志平台。BKBase 使用独立的 `bkbase-helmfile`，生成配置时强依赖 BCS 网关凭据用于计算资源编排（使用容器监控、容器日志等功能时还需在 BCS 纳管当前集群）；默认复用基础套餐的 Redis 和 Elasticsearch，并部署 MySQL、HDFS、Doris 和 VictoriaMetrics。
 - **监控存储**：7.2 的 `monitor-storage.yaml.gotmpl` 部署 Kafka、Consul 和 InfluxDB；7.3 的 `blueking/monitor-storage.yaml.gotmpl` 虽仍保留 InfluxDB 定义，但部署套餐时只选择 Kafka 和 Consul。7.3 默认设置 `influxdb-proxy.enabled: false`，指标链路不依赖 InfluxDB。
 - **容量规划**：为 VictoriaMetrics 规划 CPU、内存和数据卷（单卷建议 100 GiB），同时为 BKBase 的 MySQL、HDFS、Doris 以及 Kafka、Elasticsearch 留出容量。见[资源及环境要求](prepare.md#bkbase-storage-sizing)。
 - **配置位置**：`vmstorage.resources` 在 `bkbase-helmfile/environments/custom/vm-values.yaml.gotmpl` 覆盖；`vm.storageClass` 在 `bkbase-helmfile/environments/custom/values.yaml` 设置，留空时使用集群默认 StorageClass。`unify-query` 的 `bk_data.uri_path` 默认为 `api/bk-base/prod/v4`；独立部署 BKBase Redis 时，按 BKBase 的 `ddRedis` 配置设置 `monitor.config.bkBaseRedisHost`、`bkBaseRedisPort`、`bkBaseRedisPassword`。

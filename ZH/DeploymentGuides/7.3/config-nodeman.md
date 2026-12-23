@@ -129,11 +129,15 @@ kubectl -n blueking rollout status deployment/bk-nodemgr-file
 文件服务默认使用宿主机网络；Pod 换节点时，默认下载地址也会变化。首次部署完成后，确认 `bk-nodemgr-file` 只有一个 Pod 且已就绪，再将其绑定到当前节点。无需手动输入节点名。
 
 ```bash
-node_nodemgr_file=$(kubectl -n blueking get pods -l app=nodemgr-file -o jsonpath='{.items[0].spec.nodeName}')
-hostname_nodemgr_file=$(kubectl get node "$node_nodemgr_file" -o jsonpath='{.metadata.labels.kubernetes\.io/hostname}')
-test -n "$hostname_nodemgr_file" && \
-  yq -i ".file.nodeSelector.\"kubernetes.io/hostname\" = \"$hostname_nodemgr_file\"" environments/default/bknodemgr-custom-values.yaml.gotmpl && \
+(
+  set -e
+  node_nodemgr_file=$(kubectl -n blueking get pods -l app=nodemgr-file -o jsonpath='{.items[0].spec.nodeName}')
+  test -n "$node_nodemgr_file"
+  hostname_nodemgr_file=$(kubectl get node "$node_nodemgr_file" -o jsonpath='{.metadata.labels.kubernetes\.io/hostname}')
+  test -n "$hostname_nodemgr_file"
+  yq -i ".file.nodeSelector.\"kubernetes.io/hostname\" = \"$hostname_nodemgr_file\"" environments/default/bknodemgr-custom-values.yaml.gotmpl
   helmfile -f base-blueking.yaml.gotmpl -l name=bk-nodemgr sync
+)
 kubectl -n blueking rollout status deployment/bk-nodemgr-file
 kubectl -n blueking get pods -l app=nodemgr-file -o wide
 ```
@@ -250,7 +254,7 @@ failed files:
 已发起安装，workflow_id=wf:0123456789abcdef0123456789abcdef
 wf:0123456789abcdef0123456789abcdef
 任务流 wf:0123456789abcdef0123456789abcdef 状态: success
-任务详情地址: https://nodemgr.example.com/#/node-manager/history/detail/wf%3A0123456789abcdef0123456789abcdef?active=node
+任务详情地址: https://nodemgr.bkce7.bktencent.com/#/node-manager/history/detail/wf%3A0123456789abcdef0123456789abcdef?active=node
 ```
 
 `已发起安装` 仅表示平台接受了请求，不代表安装完成。拿到工作流 ID 后，脚本在结束前输出任务详情地址，安装失败、轮询超时或使用 `--no-wait` 时也会输出。可打开该地址查看每台主机的任务结果和日志；如果部署包中的脚本尚不支持输出地址，或无法生成地址，可在节点管理的「任务历史」中按工作流 ID 查找。

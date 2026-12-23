@@ -7,8 +7,8 @@
 - [首次发布 SaaS 时拉取镜像失败](troubles/deploy-saas.md#saas-image-pull)：检查镜像仓库和令牌服务的节点侧解析，以及容器运行时的仓库协议。
 - [标准运维 `pipeline` 首发未达到最小可用性](troubles/deploy-saas.md#sops-pipeline-minimum-availability)：区分 Kubernetes 工作负载就绪和开发者中心发布成功。
 - [IT 服务管理中心初始化审批时报 `403 APP_NO_PERMISSION`](troubles/deploy-saas.md#aitsm-approval-permission)：按调用应用和实际失败资源补齐授权。
-- [流程引擎已导入但配置第一个模块失败](troubles/deploy-saas.md#flow-engine-reserved-env)，核对平台保留变量和模块间令牌。
-- [同一标签的副本运行了不同内容](troubles/deploy-saas.md#saas-cached-image)，按容器比对镜像摘要与拉取策略。
+- [流程引擎已导入但配置第一个模块失败](troubles/deploy-saas.md#flow-engine-reserved-env)：核对平台保留变量和模块间令牌。
+- [同一标签的副本运行了不同内容](troubles/deploy-saas.md#saas-cached-image)：按容器比对镜像摘要与拉取策略。
 
 ## 监控日志套餐部署
 

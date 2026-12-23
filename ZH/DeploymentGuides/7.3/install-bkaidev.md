@@ -191,7 +191,7 @@ helm -n blueking get values bk-job | yq -r '.bkai.enabled'
 | --- | --- | --- |
 | `default` | `BKAI_SYNC_ENABLED` | `1`，开启智能体初始化。 |
 | `default` | `BKAI_SPACE_ID` | 实际的 AIDev 空间 ID，默认 `default-bkaidev`。 |
-| `default`、`pipeline` | `AI_SOPS_AGENT_URL` | 标准运维智能体的生产网关地址，例如 `https://bkapi.example.com/api/bp-ai-sops/prod`；两个模块都要配置。 |
+| `default`、`pipeline` | `AI_SOPS_AGENT_URL` | 标准运维智能体的生产网关地址，例如 `https://bkapi.bkce7.bktencent.com/api/bp-ai-sops/prod`；两个模块都要配置。 |
 | `pipeline` | `ENABLE_AI_NOTIFICATION` | `1`，开启 AI 分析通知。 |
 | `pipeline` | `AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE` | `标准运维AI错误分析报告`。 |
 | `pipeline` | `AI_SUMMARY_TASK_NOTIFY_TITLE` | `标准运维任务执行情况AI总结报告`。 |

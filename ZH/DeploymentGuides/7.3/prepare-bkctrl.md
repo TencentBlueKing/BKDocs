@@ -58,7 +58,7 @@ else
 fi
 # 重新加载变量
 source "$bashrc"
-echo "INSTALL_DIR=\"$INSTALL_DIR\"".
+echo "INSTALL_DIR=\"$INSTALL_DIR\""
 ```
 
 <a id="install-tools"></a>
@@ -134,7 +134,7 @@ diff    3.1.3      Preview helm upgrade changes as a diff
 
 ## 配置 SSH 免密登录
 
-部署脚本中不会登录到其他节点，本文档中为了方便你快速上手，一些命令片段会从直接中控机上调用 `ssh` 登录 k8s node（包括 master） 执行命令。
+部署脚本中不会登录到其他节点，本文档中为了方便你快速上手，一些命令片段会直接从中控机上调用 `ssh` 登录 Kubernetes 节点（包括控制平面）执行命令。
 
 如果你提前配置免密登录，则可直接复制这些命令使用。
 

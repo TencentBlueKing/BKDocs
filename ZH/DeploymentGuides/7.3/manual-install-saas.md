@@ -283,7 +283,7 @@ kubectl -n blueking exec deploy/bk-iam-saas-web -c main -- \
 | --- | --- |
 | `BK_CMDB_APP_CODE`、`BK_CMDB_APP_SECRET` | 后台应用 ID 默认是 `bk_cmdb`，密钥取本环境生成的 `app_secret.yaml`。不要改成前端应用 ID。 |
 | `BK_HTTP_SCHEMA`、`BK_APIGW_BK_{CMDB,LOGIN,USER,NOTICE}_URL` | 按本环境的访问协议和主域名生成网关地址。通知相关变量不代表必须安装[消息通知中心](install-notice.md)或[消息通知渠道](install-notice-channel.md)，`BK_CMDB_ENABLE_BK_NOTICE` 默认 `"false"`；需要开启配置平台消息通知时将其设为 `"true"`，操作见[开启消息通知](install-notice.md#enable-notice)。 |
-| `BK_CMDB_AUTH_SCHENE`、`BK_CMDB_APIGW_JWT_ENABLED`、`BK_CMDB_APIGW_JWT_PUBLICKEY` | 默认对接权限中心（`"iam"`）及网关 JWT。公钥由本环境的网关配置生成。 |
+| `BK_CMDB_AUTH_SCHENE`、`BK_CMDB_APIGW_JWT_ENABLED`、`BK_CMDB_APIGW_JWT_PUBLICKEY` | 默认对接权限中心（`"iam"`）及网关 JWT。`BK_CMDB_AUTH_SCHENE` 沿用上游变量拼写；公钥由本环境的网关配置生成。 |
 | `BK_CMDB_MONGODB_HOST`、`BK_CMDB_MONGODB_PORT`、`BK_CMDB_MONGODB_RS_NAME` | 从 `mongodb7.*` 读取连接端点、端口和副本集；短 Service 名会补齐集群域名。 |
 | `BK_CMDB_MONGODB_USERNAME`、`BK_CMDB_MONGODB_PASSWORD`、`BK_CMDB_MONGODB_DATABASE` | 取 `cmdb.mainMongodb.*`，必须与配置平台后台使用同一个库和对应业务账号，不使用 MongoDB 管理员。 |
 | `BK_CMDB_MONGODB_MECHANISM`、`BK_CMDB_MONGODB_MAX_IDLE_CONNS`、`BK_CMDB_MONGODB_MAX_OPEN_CONNS`、`BK_CMDB_MONGODB_SOCKET_TIMEOUT_SECONDS` | 默认分别为 `"SCRAM-SHA-1"`、`"100"`、`"3000"`、`"10"`。按后端认证方式和实际容量调整。 |

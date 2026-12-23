@@ -213,14 +213,13 @@ helmfile -f 00-hdfs.yaml sync
 
 #### Doris
 
-部署 Doris 前，在所有可能承载 BE 的节点按配套版本要求配置并持久化 `vm.max_map_count`（例如 `vm.max_map_count = 2000000`）。以下参考命令从中控机遍历集群全部节点，调整运行时参数并写入 `/etc/sysctl.conf`，再逐节点读取核对；无法从中控机直接 SSH 节点时，在对应节点上执行同样的 `sysctl` 和 `/etc/sysctl.conf` 操作：
+部署 Doris 前，在所有可能承载 BE 的节点按配套版本要求配置并持久化 `vm.max_map_count`（例如 `vm.max_map_count = 2000000`）。以下参考命令从中控机遍历集群全部节点，写入 `/etc/sysctl.d/99-doris.conf` 并通过 `sysctl --system` 生效，再逐节点读取核对；无法从中控机直接 SSH 节点时，在对应节点上执行同样的持久化与生效操作：
 
 ```bash
 for node in $(kubectl get nodes -o=yaml | yq -r '.items[].status.addresses[] | select(.type=="InternalIP") | .address' | sort -u); do
   echo "Setting vm.max_map_count on $node..."
-  ssh "$node" "sysctl -w vm.max_map_count=2000000 &&
-    sed -i '/^vm.max_map_count/d' /etc/sysctl.conf &&
-    echo 'vm.max_map_count = 2000000' >> /etc/sysctl.conf &&
+  ssh "$node" "printf 'vm.max_map_count = 2000000\n' > /etc/sysctl.d/99-doris.conf &&
+    sysctl --system >/dev/null &&
     sysctl -n vm.max_map_count"
 done
 ```
@@ -316,7 +315,7 @@ curl -fsS -X POST "$BK_SCHEME://vminsert.$BK_DOMAIN/insert/0/prometheus/api/v1/i
 
 ## 部署监控平台
 
-监控平台部署依赖已完成的 BKBase、Kafka、Consul 等基础组件，以及节点管理 3.0 与 GSE Agent。容器管理平台（BCS）不是部署依赖，仅在启用容器监控、容器日志等功能时需要对接（见下文「推荐：对接容器管理平台」）。早期的“故障自愈”已整合到监控平台，桌面图标一并添加。
+监控平台部署依赖已完成的 BKBase、Kafka、Consul 等基础组件，以及节点管理 3.0 与 GSE Agent。前置部署 BKBase 时已要求部署容器管理平台（BCS）；如需启用容器监控或容器日志，还需先在 BCS 纳管当前集群并完成对接（见下文「推荐：对接容器管理平台」）。早期的“故障自愈”已整合到监控平台，桌面图标一并添加。
 
 ### 启动监控存储服务
 
@@ -486,16 +485,16 @@ kubectl -n bkmonitor-operator get daemonsets
 使用 7.3 默认的内置 Elasticsearch 时，管理员 `elastic` 的密码由[凭据脚本](custom-values.md#prepare-credentials)随机生成，对应 `environments/default/credentials-values.yaml` 中的 `elasticsearch.password`，并已注入 Pod 的环境变量 `ELASTICSEARCH_PASSWORD`。以下命令直接使用该环境变量，不要把密码写入命令或共享日志；外部或自定义 HTTPS 实例请使用实际管理地址、证书和授权账号。
 
 ```bash
-kubectl exec -it -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
+kubectl exec -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
   sh -c 'curl -fsS -u "elastic:$ELASTICSEARCH_PASSWORD" "http://127.0.0.1:9200/_cluster/health"'
-kubectl exec -it -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
+kubectl exec -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
   sh -c 'curl -fsS -u "elastic:$ELASTICSEARCH_PASSWORD" "http://127.0.0.1:9200/_cluster/settings?include_defaults=true"'
 ```
 
 监控平台定时创建 Elasticsearch 索引（每 10 分钟执行一次）。如果 Elasticsearch 自动创建 `write_` 开头的索引，搜索时会找不到预期索引，因此需要禁止自动创建 `write_*` 索引，以免干扰监控平台轮转索引；若已有其他业务规则，请合并而不是覆盖。仅对新建且没有其他索引创建规则的实例，可执行以下命令设置策略；已存在的 `write_*` 索引应先核对用途和数据保留要求，确认不需要保留后再删除。
 
 ```bash
-kubectl exec -it -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
+kubectl exec -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
   sh -c 'curl -fsS -u "elastic:$ELASTICSEARCH_PASSWORD" -X PUT "http://127.0.0.1:9200/_cluster/settings" \
   -H "Content-Type: application/json" \
   -d "{\"persistent\":{\"action\":{\"auto_create_index\":\"-write_*,*\"}}}"'
@@ -504,7 +503,7 @@ kubectl exec -it -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch 
 如果已经自动创建了 `write_*` 索引，确认不需要保留后，在中控机执行：
 
 ```bash
-kubectl exec -it -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
+kubectl exec -n blueking bk-elastic-elasticsearch-master-0 -c elasticsearch -- \
   sh -c 'curl -fsS -u "elastic:$ELASTICSEARCH_PASSWORD" -X DELETE "http://127.0.0.1:9200/write_*"'
 ```
 
@@ -701,7 +700,7 @@ source "$HOME/.config/blueking/env.sh"
 
 > **提示**
 >
-> 启用 SLI 会明显提高指标和日志的磁盘、内存开销。建议额外准备 300G 磁盘及 4GB 内存余量，并关注磁盘 IO 压力，必要时使用 SSD 存储。
+> 启用 SLI 会明显提高指标和日志的磁盘、内存开销。建议额外准备 300 GiB 磁盘及 4 GiB 内存余量，并关注磁盘 IO 压力，必要时使用 SSD 存储。
 
 #### 检查 servicemonitor 资源
 
@@ -724,14 +723,23 @@ yq -i '.serviceMonitor.enabled = true' environments/default/custom.yaml
 
 #### 重启待上报指标的平台
 
-启用指标上报后，需要重新同步对应平台的 release：
+启用指标上报后，按分层顺序重新同步**已部署**平台的 release（未部署的平台无需执行对应命令）：
 
 ```bash
-cd "$INSTALL_DIR/blueking"
-helmfile -f base-blueking.yaml.gotmpl sync
-helmfile -f 03-bcs.yaml.gotmpl sync
-helmfile -f 04-bkmonitor.yaml.gotmpl sync
-helmfile -f 04-bklog-search.yaml.gotmpl sync
+(
+  set -e
+  cd "$INSTALL_DIR/blueking"
+  helmfile -f base-blueking.yaml.gotmpl -l seq=first sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=second sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=third sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=fourth sync
+  # 如已部署节点管理，再同步第五层：
+  # helmfile -f base-blueking.yaml.gotmpl -l seq=fifth sync
+  helmfile -f 03-bcs.yaml.gotmpl sync
+  helmfile -f 04-bkmonitor.yaml.gotmpl sync
+  # 如已部署日志平台，再同步：
+  # helmfile -f 04-bklog-search.yaml.gotmpl sync
+)
 ```
 
 如果出现如下报错，说明容器监控未正确配置，请先重新完成“推荐：容器监控数据上报”：
@@ -766,7 +774,7 @@ SLI 看板包：TODO 待提供。取得后在导入界面选择该看板包导�
 
 > **提示**
 >
-> 上报蓝鲸各平台执行日志会明显提高 Elasticsearch 的磁盘及内存开销，并增加 BKBase 日志清洗链路的资源消耗。建议额外准备 300G 磁盘及 4GB 内存余量，磁盘 IO 压力大时建议使用 SSD 存储。
+> 上报蓝鲸各平台执行日志会明显提高 Elasticsearch 的磁盘及内存开销，并增加 BKBase 日志清洗链路的资源消耗。建议额外准备 300 GiB 磁盘及 4 GiB 内存余量，磁盘 IO 压力大时建议使用 SSD 存储。
 
 #### 前置检查
 
@@ -798,13 +806,21 @@ helmfile -f 04-bklog-search.yaml.gotmpl sync
 
 #### 重启其他平台
 
-蓝鲸各平台默认读取全局日志上报设置；如需覆盖，可自行新增或修改对应组件的 custom-values 文件。为启用采集项上报，需要重启一次采集项对应的 release：
+蓝鲸各平台默认读取全局日志上报设置；如需覆盖，可自行新增或修改对应组件的 custom-values 文件。为启用采集项上报，按分层顺序重新同步**已部署**平台的 release（未部署的平台无需执行对应命令）：
 
 ```bash
-cd "$INSTALL_DIR/blueking"
-helmfile -f base-blueking.yaml.gotmpl sync
-helmfile -f 03-bcs.yaml.gotmpl sync
-helmfile -f 04-bkmonitor.yaml.gotmpl sync
+(
+  set -e
+  cd "$INSTALL_DIR/blueking"
+  helmfile -f base-blueking.yaml.gotmpl -l seq=first sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=second sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=third sync
+  helmfile -f base-blueking.yaml.gotmpl -l seq=fourth sync
+  # 如已部署节点管理，再同步第五层：
+  # helmfile -f base-blueking.yaml.gotmpl -l seq=fifth sync
+  helmfile -f 03-bcs.yaml.gotmpl sync
+  helmfile -f 04-bkmonitor.yaml.gotmpl sync
+)
 ```
 
 说明：

@@ -40,7 +40,7 @@ test -s "$INSTALL_DIR/saas/bk_vision.tgz" &&
 ### 在开发者中心页面部署
 
 1. 按[上传安装包](manual-install-saas.md#upload-bkce-saas)操作。首次创建时核对应用 ID 为 `bk_vision`；已创建时在原应用上传新版本。同一个包只需上传一次。
-2. 在「模块配置 → 环境变量」按下表核对并补齐变量。示例使用 HTTPS 和主域名 `example.com`；请按实际访问协议、域名和应用路径填写。密钥从本环境统一凭据取值，并在页面标记为敏感变量。
+2. 在「模块配置 → 环境变量」按下表核对并补齐变量。示例使用 HTTPS 和主域名 `bkce7.bktencent.com`；请按实际访问协议、域名和应用路径填写。密钥从本环境统一凭据取值，并在页面标记为敏感变量。
 3. 在「部署管理」选择生产环境及与安装包匹配的版本，先发布 `pageshot`，成功后再发布 `saas`。核对两个模块的发布状态及实际访问地址。
 
 以下是部署脚本默认导入的自定义变量，不包括 PaaS 自动注入的变量。`saas` 的默认配置面向生产环境；`pageshot` 的默认配置作用于全部环境。
@@ -50,11 +50,11 @@ test -s "$INSTALL_DIR/saas/bk_vision.tgz" &&
 | `pageshot` / 全部环境 | `CHROME_BIN` | 配套镜像内的 Chromium 路径，默认为 `/app/node_modules/puppeteer/.local-chromium/linux-1002410/chrome-linux/chrome`。 |
 | `pageshot` / 全部环境 | `TIMEZONE`、`PUPPETEER_SKIP_DOWNLOAD` | 分别为 `Asia/Shanghai` 和 `true`，使用镜像内预置的 Chromium。 |
 | `saas` / 生产环境 | `BKAPP_SYMMETRIC_CIPHER_TYPE`、`BKAPP_SYMMETRIC_KEY` | 加密类型默认 `AES`；密钥取本环境凭据中的 `bkvision.symmetricKey`。 |
-| `saas` / 生产环境 | `BKAPP_IFRAME_ROOT` | 主应用访问地址，示例：`https://apps.example.com/bk--vision/`。 |
-| `saas` / 生产环境 | `BKAPP_SCREENSHOT_URL`、`BKV_SCREENSHOT_SIGN_SECRET` | 分别为截图模块实际地址（示例：`https://apps.example.com/prod--pageshot--bk--vision/`）和本环境的 `bkvision.screenshotSignSecret`。 |
+| `saas` / 生产环境 | `BKAPP_IFRAME_ROOT` | 主应用访问地址，示例：`https://apps.bkce7.bktencent.com/bk--vision/`。 |
+| `saas` / 生产环境 | `BKAPP_SCREENSHOT_URL`、`BKV_SCREENSHOT_SIGN_SECRET` | 分别为截图模块实际地址（示例：`https://apps.bkce7.bktencent.com/prod--pageshot--bk--vision/`）和本环境的 `bkvision.screenshotSignSecret`。 |
 | `saas` / 生产环境 | `BKAPP_IAM_PERMISSION_BACKEND`、`BKAPP_IAM_V4_SYSTEM_ID` | 分别为 `v4` 和 `bk_vision`。 |
-| `saas` / 生产环境 | `BKAPP_IAM_V4_APIGATEWAY_URL` | 权限中心 4.0 网关地址，示例：`https://bkapi.example.com/api/bkiam/prod`。 |
-| `saas` / 生产环境 | `BKAPP_IAM_V4_CALLBACK_URL` | 权限中心可访问的资源回调地址，示例：`https://apps.example.com/bk--vision/api/v1/iam/v4/resource/`。 |
+| `saas` / 生产环境 | `BKAPP_IAM_V4_APIGATEWAY_URL` | 权限中心 4.0 网关地址，示例：`https://bkapi.bkce7.bktencent.com/api/bkiam/prod`。 |
+| `saas` / 生产环境 | `BKAPP_IAM_V4_CALLBACK_URL` | 权限中心可访问的资源回调地址，示例：`https://apps.bkce7.bktencent.com/bk--vision/api/v1/iam/v4/resource/`。 |
 
 完整定义见后台部署包 `blueking/environments/default/values.yaml` 的 `saas.bk_vision`，动态取值见同目录的 `bk_vision-env-values.yaml.gotmpl`。保存变量不会更新运行中的容器，需重新发布对应模块。
 
