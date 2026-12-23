@@ -37,7 +37,13 @@ bash "$INSTALL_DIR/blueking/scripts/setup_bkce7_saas.sh" deploy bk_notice
 
 脚本会导入安装包，根据部署 values 和 `environments/default/bk_notice-env-values.yaml.gotmpl` 生成页面部署所需的默认变量，按「全部环境」（`global`）保存，再发布 `default`。标准域名和访问协议下，无需先在开发者中心逐项填写。默认发布到生产环境（`prod`）；如需发布到预发布环境，可加 `--env stag`。
 
-如实际入口或协议与默认值不同，按[覆盖 SaaS 的默认变量](manual-install-saas.md#customize-saas-env)配置 `environments/default/bk_notice-custom-values.yaml.gotmpl`。已部署后，执行 `deploy bk_notice --force` 重新导入并发布；若要保留在开发者中心手动修改的变量，重新发布时同时加 `--skip-default-env`，不要用它跳过首次配置。
+如实际入口或协议与默认值不同，按[覆盖 SaaS 的默认变量](manual-install-saas.md#customize-saas-env)配置 `environments/default/bk_notice-custom-values.yaml.gotmpl`。若应用已部署，只需重发 `default`。先预览：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_notice --module default --env prod --dry-run
+```
+
+核对目标版本和变量差异，确认没有意外覆盖后，去掉 `--dry-run` 发布。若是在开发者中心手动修改变量，则在页面重发 `default` 的当前版本；使用脚本时，确认本地包目标版本一致后，指定 `default` 并加 `--skip-default-env`，保留已保存的配置。不要用此参数跳过首次配置或导入 values 改动。
 
 ### 在开发者中心页面部署
 
@@ -76,7 +82,7 @@ bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME
 
 按[用户侧 DNS 配置](manual-install-bkce.md#hosts-in-user-pc)，确认蓝鲸桌面域名和 `apps.<主域名>` 均已解析到浏览器可达的蓝鲸入口地址，不要使用入口 Service 的 ClusterIP。解析生效后，用管理员账号登录蓝鲸桌面，点击「消息通知中心」；也可以直接访问开发者中心生产环境显示的应用地址（默认路径为 `apps.<主域名>/bk--notice/`）。
 
-使用 HTTPS 或调整过访问域名时，核对上述变量中的协议、域名及应用地址，尤其是 `BKAPP_APIGW_API_HOST`、`BKAPP_CSRF_TRUSTED_ORIGINS` 和 `BK_IAM_V4_CALL_BACK_URL`。手动部署时在开发者中心改值后重新发布 `default` 模块；脚本部署时按上文配置覆盖值后执行 `deploy bk_notice --force`。重新发布后，验证能否登录并打开通知中心页面。
+使用 HTTPS 或调整过访问域名时，核对上述变量中的协议、域名及应用地址，尤其是 `BKAPP_APIGW_API_HOST`、`BKAPP_CSRF_TRUSTED_ORIGINS` 和 `BK_IAM_V4_CALL_BACK_URL`。如需修改，按上文对应的配置方式只重发 `default` 模块，再验证能否登录并打开通知中心页面。
 
 首次部署还应确认 `bk-notice` 网关已发布到生产环境，并验证权限预检、申请跳转和权限中心回调正常。若已有接入的子平台，可发布一条限定范围的测试公告，验证子平台能展示，再撤销该公告。页面可打开不代表公告下发链路已经验证。
 
@@ -84,7 +90,7 @@ bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME
 
 ## 开启消息通知
 
-消息通知中心部署完成后，各产品默认未开启**站内消息通知（平台公告与个人消息）**。目前各产品均已支持接入消息通知中心，请按实际部署情况分别开启后台和 SaaS 的站内消息通知。
+消息通知中心部署完成后，按下文为已部署且支持接入的产品开启**站内消息通知（平台公告与个人消息）**。当前 IT 服务管理中心（`cw_aitsm`）不支持接入消息通知中心，无需执行开启操作。
 
 > **与消息通知渠道（`bk-cmsi`）的区别**：本节的 `bkNotice.enabled` 与各产品注册命令仅用于接入**站内消息通知中心（`bk_notice`）**，不以部署 `bk-cmsi` 为前置。如需发送邮件、短信、语音或企业微信等外部通知，请另行按需部署并配置[消息通知渠道](install-notice-channel.md)，两者相互独立。
 
@@ -129,37 +135,35 @@ kubectl -n blueking exec \
 
 ### SaaS 开启
 
-以下命令在中控机执行。修改 values 后重新发布对应 SaaS，使环境变量生效。
+以下命令在中控机执行，以生产环境为例。修改 values 后先预览，核对本地包目标版本和变量差异。除了本次要开启的通知开关，其他待导入项应显示「相同」。按 values 路线发布时，不加 `--skip-default-env`，否则开关不会导入。
+
+如果有无法确认的差异，不要批量导入。可按[单独写入变量并保留已有配置](manual-install-saas.md#add-saas-env-keep-existing)操作：标准运维在四个模块分别设置，配置平台只设置 `web`；再在页面重发对应模块，或用脚本加 `--skip-default-env` 重发。
 
 #### 标准运维（`bk_sops`）
+
+`ENABLE_NOTICE_CENTER` 定义在 `shared` 下，四个模块均继承。先预览整应用重发，逐一检查 `default`、`callback`、`pipeline` 和 `api` 的差异：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
 yq -i '.saas.bk_sops.shared.ENABLE_NOTICE_CENTER = {"env": "global", "value": "true", "description": "是否启用消息通知"}' environments/default/custom.yaml
-bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --force
+bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --env prod --force --dry-run
 ```
 
+确认后，去掉 `--dry-run`，保留 `--force` 发布所有目标模块。
+
 #### 配置平台 SaaS（`bk_cmdb_saas`）
+
+只需重发 `web` 模块：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
 yq -i '.saas.bk_cmdb_saas.web.BK_CMDB_ENABLE_BK_NOTICE.value = "true"' environments/default/custom.yaml
-bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --force
+bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --module web --env prod --dry-run
 ```
 
-#### IT 服务管理中心（`cw_aitsm`）
-
-> **注意**
->
-> 开启之后不能关闭。
-
-```bash
-kubectl -n bkapp-cw0us0aitsm-prod exec deploy/cw0us0aitsm--web -c web -- /app/.heroku/python/bin/python manage.py register_notice
-```
-
-如实际命名空间、Deployment 名或 Python 路径不同，请先确认 `cw_aitsm` 生产工作负载后替换为实际值。执行注册命令，提示 “成功注册平台” 即开启成功。
+确认后，去掉 `--dry-run`，保留 `--module web` 发布。
 
 开启后，可在消息通知中心发布一条限定范围的测试公告，验证各已接入产品能正常展示。
 

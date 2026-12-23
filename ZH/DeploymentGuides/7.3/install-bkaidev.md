@@ -36,8 +36,6 @@ INGRESS_SVC_IP=$(kubectl -n ingress-nginx get svc ingress-nginx-controller -o js
 
 使用支持自动生成的部署包时，[统一凭据脚本](custom-values.md#prepare-credentials)会在新装缺值时生成 AIDev 的对称加密密钥，保存为 `credentials-values.yaml` 中的 `bkaidev.symmetricKey`。它与 `bk_aidev` 的应用密钥不同。已有 `bkaidev-custom-values.yaml.gotmpl` 中的非空 `symmetricKey` 会被复用。如果已部署 AIDev，但本地没有保存它正在使用的密钥，请先恢复原值，再准备升级凭据，不要生成新值替换。
 
-使用尚不支持自动生成的旧部署包时，首次部署仍需在 `environments/default/bkaidev-custom-values.yaml.gotmpl` 中配置 `symmetricKey`。仅缺值时用 `openssl rand -base64 16` 生成，已有值不要覆盖。不要把密钥提交到仓库或发到工单。
-
 确认已下载应用模板和沙箱组件，且中控机能按部署协议访问制品库，再执行安装。安装前置钩子创建所需项目和仓库，后置钩子上传应用模板和沙箱组件。`INSTALL_DIR` 必须导出，供钩子定位下载文件。
 
 ```bash
@@ -66,15 +64,24 @@ kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- \
 
 若只用单智能体且尚未安装流程引擎，可为初始化命令追加 `--skip-bkflow`。后续启用流程功能时，先验证流程引擎及其网关权限，再不带该选项重新执行初始化。
 
-## 授权网关权限
+## 授予 AIDev 系统管理员
 
-完成 AIDev 初始化，且权限中心已注册 `bk_aidev`、API 网关已发布 `bk-aidev` 后，为平台管理员分别授予系统和网关管理权限。这两项都不替代部署前为 `bk_aidev` 应用授予的下游 API 调用权限。
+完成 AIDev 初始化并确认权限中心 4.0 已注册系统 `bk_aidev` 后，为平台管理员授予该系统的管理员权限：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_aidev
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-aidev
+```
+
+## 授权网关权限
+
+确认 `bk-aidev` 网关已发布，再为平台管理员授予该网关的管理员权限。网关管理员和权限中心系统管理员是两种角色，也都不替代部署前为 `bk_aidev` 应用授予的下游 API 调用权限。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw bk-aidev
 ```
 
 ## 添加桌面图标
@@ -184,18 +191,94 @@ helm -n blueking get values bk-job | yq -r '.bkai.enabled'
 
 ### 开启标准运维的 AI 分析通知
 
-先完成[标准运维部署](manual-install-saas.md#install-sops)，确认 `default` 和 `pipeline` 模块已发布。在开发者中心的「模块配置 → 环境变量」为实际使用的环境分别配置以下变量；也可通过 [`env set`](manual-install-saas.md#set-saas-env) 写入。以下以生产环境为例，地址按实际协议、域名及 API 网关中 `bp-ai-sops` 的生产地址调整。
+先完成[标准运维部署](manual-install-saas.md#install-sops)，确认 `bk_sops` 的 `default` 和 `pipeline` 模块已在目标环境成功发布。`default` 负责初始化和接入标准运维智能体，`pipeline` 负责发送 AI 分析通知。两个模块都使用 `bp-ai-sops` 的实际生产网关地址。以下以生产环境（`prod`）为例，请将示例地址和空间 ID 换成本环境的实际值。
 
-| 模块 | 变量 | 取值 |
-| --- | --- | --- |
-| `default` | `BKAI_SYNC_ENABLED` | `1`，开启智能体初始化。 |
-| `default` | `BKAI_SPACE_ID` | 实际的 AIDev 空间 ID，默认 `default-bkaidev`。 |
-| `default`、`pipeline` | `AI_SOPS_AGENT_URL` | 标准运维智能体的生产网关地址，例如 `https://bkapi.bkce7.bktencent.com/api/bp-ai-sops/prod`；两个模块都要配置。 |
-| `pipeline` | `ENABLE_AI_NOTIFICATION` | `1`，开启 AI 分析通知。 |
-| `pipeline` | `AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE` | `标准运维AI错误分析报告`。 |
-| `pipeline` | `AI_SUMMARY_TASK_NOTIFY_TITLE` | `标准运维任务执行情况AI总结报告`。 |
+#### 1. 查询当前版本和配置
 
-先重新发布 `default`，并确认 AIDev 智能体和 `bp-ai-sops` 生产网关可用，再重新发布 `pipeline`。使用配置了接收人的测试任务验证分析和通知；如果分析结果已生成但收不到通知，再检查[消息通知渠道](install-notice-channel.md)和接收人配置。
+在中控机执行以下命令，核对 `default`、`pipeline` 的[已部署版本](manual-install-saas.md#list-saas-versions)和 [PaaS 已保存的自定义变量](manual-install-saas.md#list-saas-env)，注意区分 `global` 与 `prod`。单模块重发使用 `$INSTALL_DIR/saas/bk_sops.tgz` 声明且已上传的版本；如果只想让配置生效，发布前要确认目标版本与该模块当前版本一致。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+bash ./scripts/setup_bkce7_saas.sh version list --app-code bk_sops --env prod
+bash ./scripts/setup_bkce7_saas.sh env list --paas --app-code bk_sops --env prod
+```
+
+#### 2. 选择一种方式配置变量
+
+**方式一：通过 values 配置（推荐用于留存变更记录）。** 将下列配置合并到 `environments/default/custom.yaml`，不要覆盖文件中已有的其他设置。两个模块都需要 `AI_SOPS_AGENT_URL`，但 `callback` 和 `api` 不需要，不要将它放到 `shared`。如果已在 `global` 配置了同名变量，先确认是否要保留其全局作用范围，不要无意中增设一条同名配置。
+
+```yaml
+saas:
+  bk_sops:
+    default:
+      BKAI_SYNC_ENABLED: {env: prod, value: "1"}
+      BKAI_SPACE_ID: {env: prod, value: "default-bkaidev"}
+      AI_SOPS_AGENT_URL: {env: prod, value: "https://bkapi.example.com/api/bp-ai-sops/prod"}
+    pipeline:
+      AI_SOPS_AGENT_URL: {env: prod, value: "https://bkapi.example.com/api/bp-ai-sops/prod"}
+      ENABLE_AI_NOTIFICATION: {env: prod, value: "1"}
+      AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE: {env: prod, value: "标准运维AI错误分析报告"}
+      AI_SUMMARY_TASK_NOTIFY_TITLE: {env: prod, value: "标准运维任务执行情况AI总结报告"}
+```
+
+用 `env list --values` 核对两个模块的最终渲染值。此时不会写入开发者中心。若应用或模块的专用覆盖文件已有同名配置，也要一起核对。
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh env list --values --app-code bk_sops --module default --env prod
+bash ./scripts/setup_bkce7_saas.sh env list --values --app-code bk_sops --module pipeline --env prod
+```
+
+**方式二：用命令或页面只修改 PaaS 中的指定变量。** 当本地 values 与线上配置不一致、不适合整批导入时，使用 [`env set`](manual-install-saas.md#set-saas-env) 逐项写入，或在开发者中心的「模块配置 → 环境变量」按上面的模块和取值配置。只新增时不加 `--overwrite`；已有值正确则跳过，确实要覆盖同一模块、同一作用范围的旧值时，才为对应命令加 `--overwrite`。写入后不会自动发布。
+
+```bash
+SOPS_AGENT_URL='https://bkapi.example.com/api/bp-ai-sops/prod'
+SOPS_AI_SPACE_ID='default-bkaidev'
+
+set_sops_ai_var() {
+  bash ./scripts/setup_bkce7_saas.sh env set --app-code bk_sops --module "$1" --env prod \
+    --key "$2" --value "$3" "${@:4}"
+}
+
+set_sops_ai_var default BKAI_SYNC_ENABLED '1'
+set_sops_ai_var default BKAI_SPACE_ID "$SOPS_AI_SPACE_ID"
+set_sops_ai_var default AI_SOPS_AGENT_URL "$SOPS_AGENT_URL"
+set_sops_ai_var pipeline AI_SOPS_AGENT_URL "$SOPS_AGENT_URL"
+set_sops_ai_var pipeline ENABLE_AI_NOTIFICATION '1'
+set_sops_ai_var pipeline AI_ANALYSIS_FAIL_TASK_NOTIFY_TITLE '标准运维AI错误分析报告'
+set_sops_ai_var pipeline AI_SUMMARY_TASK_NOTIFY_TITLE '标准运维任务执行情况AI总结报告'
+```
+
+写入后再用 `env list --paas` 核对实际保存的值。
+
+#### 3. 先重发 `default`，再重发 `pipeline`
+
+在同一个 Bash 终端中，按刚才选择的配置方式设置发布参数：**values 方式不加 `--skip-default-env`**，否则新值不会导入；**命令或页面保存配置的方式要加 `--skip-default-env`**，以免把刚保存的值或其他线上配置覆盖掉。
+
+```bash
+# 二选一：方式一用第一行，方式二用第二行
+sops_deploy_args=()
+# sops_deploy_args=(--skip-default-env)
+```
+
+先对 `default` 执行[发布预览](manual-install-saas.md#preview-saas-deploy)：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --module default --env prod "${sops_deploy_args[@]}" --dry-run
+```
+
+确认当前版本与目标版本一致，且预览的动作是重发。如果用 values 配置，除计划新增或修改的变量外，其余待导入项应显示「相同」；出现意外覆盖或无法比对时先排查，不能确认就改用方式二。如果用命令或页面配置，预览应显示「跳过导入」。核对后，去掉 `--dry-run`，保持其余参数不变，重新发布 `default`。
+
+确认 `default` 发布成功、AIDev 中的标准运维智能体已发布，且 `bp-ai-sops` 生产网关可以正常调用，再预览 `pipeline`：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_sops --module pipeline --env prod "${sops_deploy_args[@]}" --dry-run
+```
+
+按相同规则核对后，去掉 `--dry-run` 重新发布 `pipeline`。如果 `default` 的配置已生效且智能体、网关均已验证，可只重发 `pipeline`。这一步不需要整应用 `--force`，也不需要重发 `callback`、`api` 或调整已有 `BKAPP_CALLBACK_KEY`。
+
+#### 4. 在流程模板中开启并验证通知
+
+模块发布成功后，在标准运维测试流程模板的「基础信息」中开启所需的 AI 通知，配置接收人或群聊。按开启的类型，分别用失败任务和正常完成的任务验证报告生成及通知送达。报告已生成但未送达时，检查[消息通知渠道](install-notice-channel.md)和模板接收人配置。
 
 ### 开启蓝鲸图表平台的 AI 特性
 

@@ -35,7 +35,15 @@ test -s "$INSTALL_DIR/saas/bk_vision.tgz" &&
 
 脚本上传安装包，从部署 values 按模块生成并导入环境变量，再依次发布到生产环境（`prod`）。在开发者中心确认两个模块的生产环境均发布成功，并记录实际访问地址。
 
-已部署的模块默认可能跳过。修改 values 或[专用覆盖文件](manual-install-saas.md#customize-saas-env)后，执行 `bash ./scripts/setup_bkce7_saas.sh deploy bk_vision --force` 重新导入变量并发布；不要加 `--skip-default-env`，否则不会导入这些改动。若是在开发者中心手动改值，优先在页面重新发布相应模块；如改用脚本发布且要保留手动配置，应加 `--force --skip-default-env`。发布失败时先查看开发者中心的部署日志，不要通过删除应用命名空间来强制重装。
+已部署后，只修改哪个模块就重发哪个模块。修改 values 或[专用覆盖文件](manual-install-saas.md#customize-saas-env)后，先预览。以只修改 `saas` 模块生产环境为例：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_vision --module saas --env prod --dry-run
+```
+
+核对目标版本和变量差异，确认没有意外覆盖后，去掉 `--dry-run` 发布；不要加 `--skip-default-env`，否则不会导入 values 改动。如果只改了 `pageshot`，将 `--module saas` 换成 `--module pageshot`。两个模块都需要重发时，才用整应用 `--force`，并先用相同参数预览。
+
+如果在开发者中心手动改值，优先在页面重发该模块的当前版本；若使用脚本，先确认本地包目标版本与当前版本一致，再指定该模块并加 `--skip-default-env`，保留 PaaS 已保存的配置。发布失败时先查看开发者中心的部署日志，不要通过删除应用命名空间来强制重装。
 
 ### 在开发者中心页面部署
 
@@ -111,7 +119,7 @@ source "$HOME/.config/blueking/env.sh"
 
 ## 按需接入 BKBase 和 AIDev
 
-以下命令只修改 `bk_vision` 的 `saas` 模块生产环境。`env set` 只保存变量；命令成功后，在开发者中心重发该模块的当前版本，或在确认本地安装包与当前运行版本一致后，使用 `deploy bk_vision --module saas --env prod --skip-default-env` 重发。无需重新上传安装包或发布 `pageshot`，也不要用整应用的 `deploy bk_vision --force` 代替。
+以下接入操作只涉及 `bk_vision` 的 `saas` 模块生产环境。`env set` 只保存变量，不会自动发布。接入时不需要重新上传安装包、重发 `pageshot`，也不要用整应用的 `deploy bk_vision --force` 代替单模块重发。
 
 以下命令在中控机的同一个 Bash 终端执行。如果 PaaS 不在默认的 `blueking` 命名空间，先将 `NAMESPACE` 导出为实际的 PaaS 命名空间。
 
@@ -132,44 +140,91 @@ bkvision_set_env() {
 bkvision_set_env --key BKAPP_BKBASE_API_VERSION --value v4
 ```
 
-在开发者中心重新发布 `saas` 的当前生产版本。部署成功后，用有数据集访问权限的用户执行一次 BKBase 数据查询。
+在开发者中心重新发布 `saas` 的当前生产版本；使用脚本时，确认本地包目标版本与当前版本一致，再执行 `deploy bk_vision --module saas --env prod --skip-default-env`，保留 PaaS 已保存的配置。部署成功后，用有数据集访问权限的用户执行一次 BKBase 数据查询。
 
 <a id="bkvision-connect-aidev"></a>
 
 ### 接入 AIDev
 
-1. 在 AIDev 中确认模型可用。以下命令从 `environments/default/custom.yaml` 读取蓝鲸主域名和访问协议（未配置协议时默认 `http`），拼接 `bk-aidev` 生产网关地址。若网关使用了独立域名或路径，将最后一项 `--value` 改为 API 网关中显示的实际生产地址，不要填 AIDev 页面地址。命令全部成功后，在开发者中心第一次重新发布 `saas`，由部署流程初始化智能体。
+先确认 `saas` 模块已在生产环境发布，AIDev 已初始化且模型可用，`bk_vision` 已获得所需的 AIDev 生产网关 API 调用权限。首次接入分两次重发：**第一次初始化四个智能体应用，第二次让对应的应用密钥生效**。
 
-   ```bash
-   BK_DOMAIN=$(yq -er '.domain.bkDomain | select(. != "")' environments/default/custom.yaml) &&
-     BK_SCHEME=$(yq -r '.bkDomainScheme // "http"' environments/default/custom.yaml) &&
-     bkvision_set_env --key BK_AIDEV --value true &&
-     bkvision_set_env --key BK_AI_DASH_ENABLED --value true &&
-     bkvision_set_env --key BKAI_SYNC_ENABLED --value 1 &&
-     bkvision_set_env --key BK_AIDEV_APIGW_ENDPOINT \
-       --value "${BK_SCHEME}://bkapi.${BK_DOMAIN}/api/bk-aidev/prod"
-   ```
+#### 1. 核对当前版本和环境变量
 
-2. 确认 `saas` 生产部署成功，且开发者中心已创建下表中的智能体应用。分别取得对应的应用密钥，不要使用 `bk_vision` 主应用的密钥代替。
+在中控机执行，确认只修改 `saas` 模块所需的配置，注意区分 `global` 和 `prod`：
 
-   | 智能体应用 | `saas` 模块中的敏感环境变量 |
-   | --- | --- |
-   | `ai-bkvision-pnl`（图表生成） | `AI_GENERATE_PANEL_APP_SECRET` |
-   | `ai-bkvision-dash`（仪表盘生成） | `AI_GENERATE_DASHBOARD_APP_SECRET` |
-   | `ai-bkvision-rpt`（数据分析报告） | `AI_DATA_ANALYSE_REPORT_APP_SECRET` |
-   | `ai-bkvision-ana`（仪表盘分析） | `AI_ANALYSE_DASH_AGENT_APP_SECRET` |
+```bash
+cd "$INSTALL_DIR/blueking"
+bash ./scripts/setup_bkce7_saas.sh version list --app-code bk_vision --module saas --env prod
+bash ./scripts/setup_bkce7_saas.sh env list --paas --app-code bk_vision --module saas --env prod
+```
 
-3. 将密钥分别保存在仅当前部署用户可读的文件中，文件内容只包含密钥本身，不加引号或末尾换行。将下列示例路径换成实际文件路径。也可直接在开发者中心的 `saas` 模块为生产环境添加这四个变量，并标记为敏感。不要把密钥写进命令参数或提交到仓库。
+单模块重发使用 `$INSTALL_DIR/saas/bk_vision.tgz` 声明且已上传的版本。如果只想让配置生效，每次预览都要确认当前与目标版本一致。不具备同版本安装包时，可在开发者中心保存变量并重发当前版本。
 
-   ```bash
-   bkvision_set_env --key AI_GENERATE_PANEL_APP_SECRET \
-     --value-file /path/to/ai-bkvision-pnl.secret --is-sensitive &&
-     bkvision_set_env --key AI_GENERATE_DASHBOARD_APP_SECRET \
-       --value-file /path/to/ai-bkvision-dash.secret --is-sensitive &&
-     bkvision_set_env --key AI_DATA_ANALYSE_REPORT_APP_SECRET \
-       --value-file /path/to/ai-bkvision-rpt.secret --is-sensitive &&
-     bkvision_set_env --key AI_ANALYSE_DASH_AGENT_APP_SECRET \
-       --value-file /path/to/ai-bkvision-ana.secret --is-sensitive
-   ```
+#### 2. 配置普通变量并第一次重发
 
-4. 四项全部写入成功后，在开发者中心再次重新发布 `saas`。部署成功后，从 BKVision 发起一次已启用的图表生成或分析请求。
+**推荐用 values 配置。** 将以下内容合并到 `environments/default/custom.yaml`，保留其他设置。将 `BK_AIDEV_APIGW_ENDPOINT` 换成 API 网关中 `bk-aidev` 的实际生产地址，不要填写 AIDev 页面地址。如果已有同名的 `global` 配置，先核对其作用范围，不要无意中添加一条同名配置。
+
+```yaml
+saas:
+  bk_vision:
+    saas:
+      BK_AIDEV: {env: prod, value: "true"}
+      BK_AI_DASH_ENABLED: {env: prod, value: "true"}
+      BKAI_SYNC_ENABLED: {env: prod, value: "1"}
+      BK_AIDEV_APIGW_ENDPOINT: {env: prod, value: "https://bkapi.example.com/api/bk-aidev/prod"}
+```
+
+先查看渲染值，再[预览单模块重发](manual-install-saas.md#preview-saas-deploy)：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh env list --values --app-code bk_vision --module saas --env prod
+bash ./scripts/setup_bkce7_saas.sh deploy bk_vision --module saas --env prod --dry-run
+```
+
+确认当前与目标版本一致，除计划新增或修改的四项外，其余待导入项均为「相同」。确认后去掉 `--dry-run` 重发，**不加 `--skip-default-env`**，否则上述配置不会导入。
+
+**也可直接修改 PaaS 已保存的配置。** 如果 values 预览发现意外差异且无法确认，不要继续批量导入。可在开发者中心的「模块配置 → 环境变量」按上面的取值逐项配置，或使用 [`env set`](manual-install-saas.md#set-saas-env)。例如，新增智能体初始化开关：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh env set --app-code bk_vision --module saas --env prod \
+  --key BKAI_SYNC_ENABLED --value '1'
+```
+
+其他三项按同样方式保存。已存在且值正确的项不用重写；确需覆盖同一作用范围的旧值时，才加 `--overwrite`。保存后用 `env list --paas` 核对，再在页面重发当前版本，或执行下面的单模块预览。确认版本一致且显示「跳过导入」后，去掉 `--dry-run` 重发，保留 `--skip-default-env`：
+
+```bash
+bash ./scripts/setup_bkce7_saas.sh deploy bk_vision --module saas --env prod --skip-default-env --dry-run
+```
+
+#### 3. 写入四个智能体的密钥并第二次重发
+
+确认第一次发布成功，并在开发者中心确认以下四个智能体应用已创建。分别取得各自的应用密钥，不要用 `bk_vision` 主应用的密钥代替。
+
+| 智能体应用 | `saas` 模块中的敏感环境变量 |
+| --- | --- |
+| `ai-bkvision-pnl`（图表生成） | `AI_GENERATE_PANEL_APP_SECRET` |
+| `ai-bkvision-dash`（仪表盘生成） | `AI_GENERATE_DASHBOARD_APP_SECRET` |
+| `ai-bkvision-rpt`（数据分析报告） | `AI_DATA_ANALYSE_REPORT_APP_SECRET` |
+| `ai-bkvision-ana`（仪表盘分析） | `AI_ANALYSE_DASH_AGENT_APP_SECRET` |
+
+密钥只保存到开发者中心，不写入 values。可在页面为 `saas` 生产环境添加并标记为敏感，或将密钥分别置于仅部署用户可读的文件中，用 `--value-file` 读取。文件只包含密钥本身，不加引号或末尾换行。将示例路径换成实际文件路径，已有正确的项可跳过；确需更换时，才给对应命令加 `--overwrite`。
+
+```bash
+bkvision_set_ai_secret() {
+  bash ./scripts/setup_bkce7_saas.sh env set --app-code bk_vision --module saas --env prod \
+    --is-sensitive "$@"
+}
+
+bkvision_set_ai_secret --key AI_GENERATE_PANEL_APP_SECRET \
+  --value-file /path/to/ai-bkvision-pnl.secret &&
+  bkvision_set_ai_secret --key AI_GENERATE_DASHBOARD_APP_SECRET \
+    --value-file /path/to/ai-bkvision-dash.secret &&
+  bkvision_set_ai_secret --key AI_DATA_ANALYSE_REPORT_APP_SECRET \
+    --value-file /path/to/ai-bkvision-rpt.secret &&
+  bkvision_set_ai_secret --key AI_ANALYSE_DASH_AGENT_APP_SECRET \
+    --value-file /path/to/ai-bkvision-ana.secret
+```
+
+四项保存成功后，可用 `env list --paas` 核对变量名、作用范围和敏感标记，不需要显示明文。第二次同样只重发 `saas`：在页面选择当前版本，或用上一步带 `--skip-default-env` 的命令先预览后重发。**无论第一次如何配置，第二次用脚本重发都保留 `--skip-default-env`**，不再批量导入 values。
+
+发布成功后，从 BKVision 发起已启用的图表生成或分析请求。若智能体应用未创建，先查看第一次发布的初始化日志；若应用已创建但调用失败，再核对网关权限及密钥与智能体应用的对应关系。

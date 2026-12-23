@@ -31,6 +31,8 @@ bash "$INSTALL_DIR/blueking/scripts/setup_bkce7_saas.sh" deploy bk_flow_engine
 
 脚本首次导入默认变量时，会生成一把回调密钥和两枚内部令牌，按下表的对应关系导入各模块，无需先在页面逐项填写。脚本默认把这些变量导入为「全部环境」，生成值保存在 `$INSTALL_DIR/saas/bk_flow_engine_secret.env`，新建文件权限为 `0600`。首次部署不要加 `--skip-default-env`。续跑时保留该文件；若应用已部署但文件缺失，先在开发者中心核对两个模块原有配置，不要通过重新生成密钥来续装。变量导入失败时，参见[流程引擎变量导入失败](troubles/deploy-saas.md#flow-engine-reserved-env)。
 
+已部署后，如果只需重发一个模块，指定 `--module default` 或 `--module default-engine`，并且**必须加 `--skip-default-env`**，保留已有回调密钥和模块间令牌。需新增单个变量时，按[通过命令配置并保留已有配置](manual-install-saas.md#add-saas-env-keep-existing)操作，不要用 values 批量导入替代。
+
 ### 在开发者中心部署
 
 1. 按[SaaS 页面发布流程](manual-install-saas.md#publish-saas-in-paas)上传安装包，确认应用 ID 为 `bk_flow_engine`。只上传安装包不会生成回调密钥或内部令牌。

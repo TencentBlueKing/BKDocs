@@ -45,7 +45,9 @@ source ~/.config/blueking/env.sh
 
 ### 发布前预览（可选）
 
-先在计划执行的发布命令末尾加 `--dry-run`，例如：
+在计划执行的发布命令末尾加 `--dry-run`，保留实际发布使用的参数。已部署的应用如果只想重发一个模块，预览和发布都要带 `--module`；如果计划整应用重发，两次都带 `--force`。仅在普通 `deploy` 后加 `--dry-run`，已有模块可能被判定为复用，不会显示该模块重新导入变量时的差异。
+
+例如，预览配置平台 SaaS 的 `web` 模块重发：
 
 ```bash
 bash ./scripts/setup_bkce7_saas.sh deploy bk_cmdb_saas --module web --env prod --dry-run
@@ -314,7 +316,7 @@ bash ./scripts/setup_bkce7_saas.sh env list --values --app-code bk_cmdb_saas --m
 
 | 配置方式 | 如何新增 | 如何发布并保留已有配置 |
 | --- | --- | --- |
-| **通过 values 文件配置（推荐用于非敏感配置）** | 将新变量合并到 `environments/default/custom.yaml` 的 `saas.<应用 ID>.<模块>` 下，保留已有定义，便于审计和回退。专用覆盖文件只能改已有值，不能新增变量。 | 先对目标模块执行 [`deploy --dry-run`](#preview-saas-deploy)。除计划新增的变量外，其他待导入项应显示「相同」；有意外差异时先核对，无法确认则改用下一种方式。确认后去掉 `--dry-run` 发布，**不加 `--skip-default-env`**，否则新变量不会导入。 |
+| **通过 values 文件配置（推荐用于非敏感配置）** | 将新变量合并到 `environments/default/custom.yaml` 的 `saas.<应用 ID>.<模块>` 下，保留已有定义，便于审计和回退。专用覆盖文件只能改已有值，不能新增变量。 | 先对目标模块执行 [`deploy … --module <模块> --dry-run`](#preview-saas-deploy)。除计划新增的变量外，其他待导入项应显示「相同」；有意外差异时先核对，无法确认则改用下一种方式。确认后去掉 `--dry-run` 发布，**不加 `--skip-default-env`**，否则新变量不会导入。 |
 | **通过命令配置** | 用 [`env set`](#set-saas-env) 给目标模块和作用范围新增一项，**不加 `--overwrite`**。此操作只保存到 PaaS，不修改 values；也可在开发者中心页面单独新增。 | 只重发目标模块，并加 **`--skip-default-env`**，跳过整批变量导入，保留 PaaS 已保存的新变量及其他配置；也可从开发者中心页面重发。 |
 
 只想让变量生效、不想更换版本时，发布前先[查询已部署版本](#list-saas-versions)，确认与本地包目标版本一致。两种方式的完整示例见特性文档的[新增一个变量并保留已有配置](features.md#add-saas-env-keep-existing)。

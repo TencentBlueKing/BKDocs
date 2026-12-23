@@ -34,15 +34,24 @@ helmfile -f 03-bcs.yaml.gotmpl sync
 
 命令返回成功后，再继续授权并添加桌面入口。
 
-## 授权网关权限
+## 授予容器管理平台系统管理员
 
-确认权限中心已注册容器管理平台（`bk_bcs_app`）后，在中控机执行。系统管理员与两个网关的管理员是不同角色。
+确认权限中心 4.0 已注册系统 `bk_bcs_app`，再为平台管理员授予该系统的管理员权限：
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_bcs_app
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-bcs bcs-api-gateway
+```
+
+## 授权网关权限
+
+确认 `bk-bcs` 和 `bcs-api-gateway` 已在 API 网关注册，再为平台管理员授予这两个网关的管理员权限。此授权用于维护网关，不替代权限中心的系统管理员授权。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw bk-bcs bcs-api-gateway
 ```
 
 ## 添加桌面图标

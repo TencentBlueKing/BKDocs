@@ -425,14 +425,22 @@ cd "$INSTALL_DIR/blueking"
 helmfile -f 04-bkmonitor.yaml.gotmpl sync
 ```
 
-### 授权网关权限
+### 授予监控平台系统管理员
 
-确认迁移任务成功、权限中心已注册 `bk_monitorv3` 后，分别授予系统和网关管理员：
+确认迁移任务成功、权限中心 4.0 已注册系统 `bk_monitorv3` 后，为平台管理员授予该系统的管理员权限：
 
 ```bash
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_monitorv3
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-monitor
+```
+
+### 授权网关权限
+
+确认 `bk-monitor` 网关已注册后，为平台管理员授予该网关的管理员权限，用于维护网关：
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw bk-monitor
 ```
 
 ### 添加桌面图标
@@ -573,14 +581,22 @@ cd "$INSTALL_DIR/blueking"
 helmfile -f 04-bklog-search.yaml.gotmpl sync
 ```
 
-### 授权网关权限
+### 授予日志平台系统管理员
 
-确认迁移任务成功、权限中心已注册 `bk_log_search` 后，分别授予系统和网关管理员：
+确认迁移任务成功、权限中心 4.0 已注册系统 `bk_log_search` 后，为平台管理员授予该系统的管理员权限：
 
 ```bash
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_log_search
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-log-search
+```
+
+### 授权网关权限
+
+确认 `bk-log-search` 网关已注册后，为平台管理员授予该网关的管理员权限，用于维护网关：
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw bk-log-search
 ```
 
 ### 添加桌面图标

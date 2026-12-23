@@ -65,17 +65,26 @@ helm -n blueking status bk-fara
 kubectl -n blueking get deploy,pods,jobs,ingress -l app.kubernetes.io/instance=bk-fara
 ```
 
-若资源未带上述标签，请根据实际资源名检查。确认工作负载就绪、迁移和初始化 Job 均成功，再进行网关授权。
+若资源未带上述标签，请根据实际资源名检查。确认工作负载就绪、迁移和初始化 Job 均成功，再进行以下授权。
 
-## 授权网关权限
+## 授予 BKFara 系统管理员
 
-确认权限中心已注册系统 `bk-fara`、API 网关已发布同名网关后，为平台管理员分别授予系统和网关管理权限。权限中心的系统管理员不等于 BKFara 应用内的空间管理员。
+确认权限中心 4.0 已注册系统 `bk-fara`，再为平台管理员授予该系统的管理员权限。该权限不等于 BKFara 应用内的空间管理员权限。
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk-fara
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-fara
+```
+
+## 授权网关权限
+
+确认 `bk-fara` 网关已发布，再为平台管理员授予该网关的管理员权限。网关与权限中心系统同名，但两种授权不能互相替代。
+
+```bash
+cd "$INSTALL_DIR/blueking"
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw bk-fara
 ```
 
 ## 添加桌面图标

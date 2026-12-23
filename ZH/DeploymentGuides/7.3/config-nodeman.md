@@ -144,14 +144,22 @@ kubectl -n blueking get pods -l app=nodemgr-file -o wide
 
 确认同步成功，且 Pod 已就绪、`NODE` 仍为原节点，再上传组件包。安装 Agent 前，确认目标主机能访问文件服务的下载地址和端口（默认 `28203`）。
 
-### 配置网关授权
+### 授予节点管理系统管理员
 
-节点管理 3.0 部署成功，且权限模型同步任务 `bk-nodemgr-bkiamv4-sync` 已完成后，为平台管理员授予系统 `bk_nodemgr` 的管理员权限，并按原步骤配置网关管理权限。仅部署 `bk-nodeman` 后端不需要给旧版另行授予系统管理员。下方的 `gw ALL` 会一次性为节点管理 3.0 及保留的旧版节点管理相关网关补齐管理员权限；如需按最小权限授权，可将 `ALL` 替换为 API 网关中实际发布的对应网关名。
+节点管理 3.0 部署成功，且权限模型同步任务 `bk-nodemgr-bkiamv4-sync` 已完成后，确认权限中心 4.0 已注册系统 `bk_nodemgr`，再为平台管理员授予该系统的管理员权限。仅部署 `bk-nodeman` 后端不需要给旧版另行授予系统管理员。
 
 ```bash
 source "$HOME/.config/blueking/env.sh"
 bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" iam4 system bk_nodemgr
-./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw ALL
+```
+
+### 配置网关授权
+
+网关管理员用于维护 API 网关，不等同于权限中心的系统管理员。`gw ALL` 会授予脚本在当前环境中匹配到的全部网关的管理员权限，**不只限于节点管理相关网关**。如果只需维护节点管理网关，请将 `ALL` 替换为在 API 网关中查到的实际网关名；所需网关均已授权时，无需重复执行。
+
+```bash
+source "$HOME/.config/blueking/env.sh"
+./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME:?请先初始化平台管理员}" gw ALL
 ```
 
 <a id="download-nodemgr-packages"></a>
