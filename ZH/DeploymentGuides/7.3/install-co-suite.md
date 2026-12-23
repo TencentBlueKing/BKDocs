@@ -317,6 +317,8 @@ curl -fsS -X POST "$BK_SCHEME://vminsert.$BK_DOMAIN/insert/0/prometheus/api/v1/i
 
 监控平台部署依赖已完成的 BKBase、Kafka、Consul 等基础组件，以及节点管理 3.0 与 GSE Agent。前置部署 BKBase 时已要求部署容器管理平台（BCS）；如需启用容器监控或容器日志，还需先在 BCS 纳管当前集群并完成对接（见下文「推荐：对接容器管理平台」）。早期的“故障自愈”已整合到监控平台，桌面图标一并添加。
 
+> **CoreDNS 提示**：`bkmonitor.<主域名>` 默认已在基础套餐阶段[配置集群内 DNS](custom-values.md#cluster-dns)时注册。如果基础阶段精简过域名列表、尚未包含该域名，请在部署前先执行 `./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bkmonitor.$BK_DOMAIN"` 补齐。
+
 ### 启动监控存储服务
 
 ```bash
@@ -367,7 +369,7 @@ BKMONITOR_SLOT=$(kubectl -n blueking exec deploy/bk-apigateway-dashboard -c bk-a
 unset BKMONITOR_SLOT
 ```
 
-确认文件权限为 `0600`。不要把节点管理的 `bk-nodemgr-relay` 槽位填给监控平台，也不要将 token 输出到日志或写入命令行历史。节点管理 3.0 自身的消息槽需在部署节点管理时按[节点管理配置](config-nodeman.md)另行注册。
+确认文件权限为 `0600`。`monitor.config.gseSlotId` 在监控 Chart 中需按**字符串**写入（使用 `strenv`，与节点管理 3.0 中数字类型的 `pluginSlotID` 不同，请勿改为 `env`）。不要把节点管理的 `bk-nodemgr-relay` 槽位填给监控平台，也不要将 token 输出到日志或写入命令行历史。节点管理 3.0 自身的消息槽需在部署节点管理时按[节点管理配置](config-nodeman.md)另行注册。
 
 <a id="recover-monitor-gse-slot"></a>
 
@@ -475,6 +477,8 @@ kubectl -n bkmonitor-operator get daemonsets
 ## 部署日志平台
 
 日志平台依赖监控平台和 Elasticsearch。新版本日志强依赖 Elasticsearch 状态为 `green`，否则会导致索引轮转失败。
+
+> **CoreDNS 提示**：`bklog.<主域名>` 默认已在基础套餐阶段[配置集群内 DNS](custom-values.md#cluster-dns)时注册。如果基础阶段未包含该域名，请在部署前先执行 `./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bklog.$BK_DOMAIN"` 补齐。
 
 ### 配置 Elasticsearch
 

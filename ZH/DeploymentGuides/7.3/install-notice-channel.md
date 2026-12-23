@@ -13,7 +13,7 @@
 >
 > - 先完成[基础套餐部署](install-bkce.md)。
 > - 渠道后台使用的加密密钥和健康检查令牌已由[凭据脚本](custom-values.md#prepare-credentials)生成。
-> - 部署并配置渠道后，还需要在各产品中[开启消息通知](install-notice.md#enable-notice)，并在实际发送应用中启用对应渠道。
+> - `bk-cmsi` 负责发送邮件、短信、语音或企业微信等外部通知，部署并配置渠道后，在具体发送产品（如监控告警、标准运维通知等）中启用对应渠道即可；如需站内公告功能，另行按需部署[消息通知中心（`bk_notice`）](install-notice.md)，两者相互独立。
 
 ## 配置集群内 DNS
 
@@ -62,4 +62,4 @@ cd "$INSTALL_DIR/blueking"
 ## 下一步
 
 - 回到[部署总览](index.md#optional-base-components)，按需部署其他基础可选组件。
-- 按需[开启各产品消息通知](install-notice.md#enable-notice)。
+- 如需站内公告与个人消息功能，另行按需部署[消息通知中心（`bk_notice`）](install-notice.md)并[开启各产品站内通知](install-notice.md#enable-notice)。

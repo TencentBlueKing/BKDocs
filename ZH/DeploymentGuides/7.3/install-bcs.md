@@ -13,7 +13,7 @@ bcs:
 
 ## 配置集群内 DNS
 
-在 CoreDNS 中将 BCS 的域名指向入口 Service 的 ClusterIP，供集群内服务访问；如入口不是默认的 `ingress-nginx-controller`，请按[基础入口](custom-values.md#cluster-dns)使用实际 Service 的 ClusterIP。
+在 CoreDNS 中将 BCS 的域名指向入口 Service 的 ClusterIP，供集群内服务访问；如入口不是默认的 `ingress-nginx-controller`，请按[基础入口](custom-values.md#cluster-dns)使用实际 Service 的 ClusterIP。若基础阶段已注册 `docker.<主域名>` 和 `helm.<主域名>`，再次包含这两项为幂等更新。
 
 ```bash
 cd "$INSTALL_DIR/blueking"

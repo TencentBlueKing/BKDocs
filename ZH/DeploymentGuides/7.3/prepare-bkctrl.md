@@ -71,7 +71,7 @@ echo "INSTALL_DIR=\"$INSTALL_DIR\""
 
 * `jq`：用于解析部署脚本收到的 JSON 响应。
 * `yq`：用于读取和修改 YAML 配置文件。
-* `helm`：用于安装和管理 Helm release。7.3 示例版本提供 Helm `3.22.1`，部署 BKFara 时请使用该版本。
+* `helm`：用于安装和管理 Helm release。7.3 示例工具包提供 Helm `3.22.1`（部署 BKFara 要求 Helm `3.17.3` 及以上版本，不要沿用旧版 `3.12.x`）。
 * `helm-diff`：用于比较 Helm release 的变更。
 * `helmfile`：用于编排 Helm release 的部署顺序和管理配置。
 

@@ -84,7 +84,9 @@ bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME
 
 ## 开启消息通知
 
-消息通知中心部署完成后，各产品默认未开启消息通知。目前各产品均已支持消息通知，请按实际部署情况分别开启后台和 SaaS 的消息通知；开启前需已部署并配置[消息通知渠道](install-notice-channel.md)。
+消息通知中心部署完成后，各产品默认未开启**站内消息通知（平台公告与个人消息）**。目前各产品均已支持接入消息通知中心，请按实际部署情况分别开启后台和 SaaS 的站内消息通知。
+
+> **与消息通知渠道（`bk-cmsi`）的区别**：本节的 `bkNotice.enabled` 与各产品注册命令仅用于接入**站内消息通知中心（`bk_notice`）**，不以部署 `bk-cmsi` 为前置。如需发送邮件、短信、语音或企业微信等外部通知，请另行按需部署并配置[消息通知渠道](install-notice-channel.md)，两者相互独立。
 
 ### 后台开启
 
@@ -159,9 +161,9 @@ kubectl -n bkapp-cw0us0aitsm-prod exec deploy/cw0us0aitsm--web -c web -- /app/.h
 
 如实际命名空间、Deployment 名或 Python 路径不同，请先确认 `cw_aitsm` 生产工作负载后替换为实际值。执行注册命令，提示 “成功注册平台” 即开启成功。
 
-开启后，在各产品的通知设置中选择通知渠道并发送测试消息验证。
+开启后，可在消息通知中心发布一条限定范围的测试公告，验证各已接入产品能正常展示。
 
 ## 下一步
 
 - 回到[部署总览](index.md#optional-base-components)，按需部署其他基础可选组件。
-- 部署[消息通知渠道](install-notice-channel.md)并配置通知渠道，再为各产品开启消息通知。
+- 如需发送邮件、短信、语音或企业微信通知，另行按需部署[消息通知渠道（`bk-cmsi`）](install-notice-channel.md)并配置实际渠道。

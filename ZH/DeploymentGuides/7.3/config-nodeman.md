@@ -146,7 +146,7 @@ kubectl -n blueking get pods -l app=nodemgr-file -o wide
 
 ### 配置网关授权
 
-节点管理 3.0 部署成功，且权限模型同步任务 `bk-nodemgr-bkiamv4-sync` 已完成后，为平台管理员授予系统 `bk_nodemgr` 的管理员权限，并按原步骤配置网关管理权限。仅部署 `bk-nodeman` 后端不需要给旧版另行授予系统管理员。
+节点管理 3.0 部署成功，且权限模型同步任务 `bk-nodemgr-bkiamv4-sync` 已完成后，为平台管理员授予系统 `bk_nodemgr` 的管理员权限，并按原步骤配置网关管理权限。仅部署 `bk-nodeman` 后端不需要给旧版另行授予系统管理员。下方的 `gw ALL` 会一次性为节点管理 3.0 及保留的旧版节点管理相关网关补齐管理员权限；如需按最小权限授权，可将 `ALL` 替换为 API 网关中实际发布的对应网关名。
 
 ```bash
 source "$HOME/.config/blueking/env.sh"

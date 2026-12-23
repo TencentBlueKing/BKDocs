@@ -253,11 +253,11 @@ kubectl -n blueking exec deploy/bk-iam-saas-web -c main -- \
 ```bash
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" bkapp bk_cmdb_saas bk_sops cw_aitsm
 ./scripts/bk-admin.sh grant "$BK_ADMIN_VIRTUAL_USER_BK_USERNAME" bkapp bk_cmdb_saas bk_sops cw_aitsm
-./scripts/set_desktop_default_app.sh -a 'bk_job,bk_sops,cw_aitsm,bk_cmdb_saas'
-./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_job,bk_sops,cw_aitsm,bk_cmdb_saas'
+./scripts/set_desktop_default_app.sh -a 'bk_sops,cw_aitsm,bk_cmdb_saas'
+./scripts/add_user_desktop_app.sh -u "$BK_DEFAULT_SUPERUSER_BK_USERNAME" -a 'bk_sops,cw_aitsm,bk_cmdb_saas'
 ```
 
-`set_desktop_default_app.sh` 为以后首次使用桌面的用户设置默认图标；已使用过桌面的用户需要单独添加。管理员账号应至少登录过一次蓝鲸桌面。完成后，从桌面分别打开配置平台、标准运维和 IT 服务管理中心，确认链接指向生产环境。
+同时为平台管理员和服务虚拟用户授予 `bkapp` 权限，避免平台内部通过服务虚拟用户调用这些基础 SaaS 时返回 403。`set_desktop_default_app.sh` 为**追加模式**，会保留此前已设置的默认应用（如基础后台阶段已添加的 `bk_usermgr`、`bk_job`），为以后首次使用桌面的用户设置默认图标；已使用过桌面的用户需要单独执行 `add_user_desktop_app.sh` 添加。管理员账号应至少登录过一次蓝鲸桌面。完成后，从桌面分别打开配置平台、标准运维和 IT 服务管理中心，确认链接指向生产环境。
 
 <a id="saas-environment-variables"></a>
 

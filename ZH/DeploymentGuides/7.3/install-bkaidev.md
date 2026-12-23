@@ -144,13 +144,13 @@ cd "$INSTALL_DIR/blueking"
 
 ### 配置空间可用应用
 
-AIDev 空间需要声明可用应用，发布智能体时才能选择对应应用。以下命令默认将全部 9 个应用加入空间。社区版默认空间 ID 为 `default-bkaidev`；如覆盖了 `bkaidev.spaceId`，请使用 AIDev 中实际存在的空间 ID，不要填写流程引擎的数字空间 ID。
+AIDev 空间需要声明可用应用，发布智能体时才能选择对应应用。以下命令默认将全部 8 个应用加入空间。社区版默认空间 ID 为 `default-bkaidev`；如覆盖了 `bkaidev.spaceId`，请使用 AIDev 中实际存在的空间 ID，不要填写流程引擎的数字空间 ID。
 
 ```bash
 SPACE_ID='default-bkaidev'
 kubectl -n bkaidev exec deploy/bk-aidev-resource -c resource -- \
   python manage.py append_space_authorized_apps --space-id "$SPACE_ID" \
-  bk_sops bk_job bk_aidev bk_dbm bk_cmdb bk_bscp bk_bcs_app bk_fara bk_vision --confirm
+  bk_sops bk_job bk_aidev bk_cmdb bk_bscp bk_bcs_app bk_fara bk_vision --confirm
 ```
 
 去掉 `--confirm` 可先预览待追加的应用。将应用加入空间不等于授予网关 API 调用权限，也不会自动启用产品的 AI 功能。
@@ -172,7 +172,6 @@ yq -i '.bkaidev.enabled = true' environments/default/custom.yaml
 | 作业平台 | `helmfile -f base-blueking.yaml.gotmpl -l name=bk-job sync` |
 | 容器管理平台 | `helmfile -f 03-bcs.yaml.gotmpl -l name=bcs-services-stack sync` |
 | 服务配置中心 | `helmfile -f 06-bkbscp.yaml.gotmpl -l name=bk-bscp sync` |
-| 数据库管理（已单独部署时） | `helmfile -f 05-bkdbm.yaml.gotmpl -l name=bk-dbm sync` |
 
 以作业平台为例，检查实际 release 的开关，仅输出这一项。使用自定义命名空间时将 `blueking` 换成实际值：
 
@@ -181,7 +180,7 @@ helm -n blueking get values bk-job | yq -r '.bkai.enabled'
 # 预期：true
 ```
 
-开关为 `true` 只说明配置已生效。在 AIDev 空间中核对产品智能体的同步、发布状态，再从产品页面发起测试。配置平台默认只同步、不发布；数据库管理默认只发布配置，后台任务还需按该产品的部署要求准备运行身份与授权。不要把 release 就绪视为智能体已经可用。
+开关为 `true` 只说明配置已生效。在 AIDev 空间中核对产品智能体的同步、发布状态，再从产品页面发起测试。配置平台默认只同步、不发布。不要把 release 就绪视为智能体已经可用。
 
 ### 开启标准运维的 AI 分析通知
 

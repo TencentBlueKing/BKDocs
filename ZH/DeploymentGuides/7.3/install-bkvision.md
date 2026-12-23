@@ -78,7 +78,7 @@ bash -o pipefail ./scripts/bk-admin.sh grant "${BK_DEFAULT_SUPERUSER_BK_USERNAME
 
 ## 授予应用管理权限
 
-在中控机为平台管理员授予开发者中心 `bk_vision` 应用的管理员角色。此授权用于管理应用，不替代权限中心的产品使用权限。
+在中控机为平台管理员授予开发者中心 `bk_vision` 应用的管理员角色。此授权用于管理应用，不替代权限中心的产品使用权限；如需服务虚拟用户访问应用管理或内部调用接口，可按需为 `$BK_ADMIN_VIRTUAL_USER_BK_USERNAME` 追加相同授权。
 
 ```bash
 cd "$INSTALL_DIR/blueking"

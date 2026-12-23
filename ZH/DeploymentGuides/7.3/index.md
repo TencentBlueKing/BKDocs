@@ -90,6 +90,8 @@ AIOps 套餐包含 AI 开发助手（AIDev）和分析处置平台（BKFara）�
 | AI 开发助手（AIDev） | [部署 AI 开发助手](install-bkaidev.md) |
 | 分析处置平台（BKFara） | [部署分析处置平台](install-bkfara.md) |
 
+> **7.3 文档首批覆盖范围说明**：本手册当前覆盖基础套餐、基础可选组件（消息通知中心/渠道、BSCP、BKFlow）、BCS、监控日志套餐（含 BKBase v4）、AIOps 套餐（AIDev、BKFara）及蓝鲸图表平台（BKVision）。持续集成套餐（BK-CI / CodeCC）、运维开发平台（LessCode）、API 自动化测试（apicheck）等暂未包含在当前 7.3 首批部署手册中。
+
 ## 部署后维护
 
 [维护手册](maintenance.md)待补充。遇到部署报错，可按失败阶段查看[问题案例](troubles.md)。

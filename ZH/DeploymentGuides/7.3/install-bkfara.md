@@ -5,7 +5,7 @@ BKFara 用于告警接入、故障分析和处置，是 [AIOps 套餐](index.md#
 ## 部署前准备
 
 - 确认开发者中心、API 网关、配置平台和[监控平台](install-co-suite.md#deploy-monitor)可用，已部署 [AIDev](install-bkaidev.md)及[流程引擎服务](install-flowengine.md)，并验证两者可访问。使用工单跳转时，还需部署 IT 服务管理中心。
-- 使用与 7.3 配套的 Helm、Helmfile、BKFara Chart 和镜像。BKFara 不使用 Helm 3.12.x 渲染，使用 3.17.3 或以上的配套版本。同步镜像时保留发布物定义的镜像路径和摘要。
+- 使用与 7.3 配套的 Helm、Helmfile、BKFara Chart 和镜像。BKFara 不支持使用旧版 Helm `3.12.x` 渲染，请使用 `3.17.3` 及以上的配套版本（7.3 示例工具包默认提供 `3.22.1`，见[准备中控机](prepare-bkctrl.md#install-tools)）。同步镜像时保留发布物定义的镜像路径和摘要。
 - 确认已准备 `bk_fara` 的[应用密钥](custom-values.md#prepare-credentials)。
 
 ## 准备流程引擎空间

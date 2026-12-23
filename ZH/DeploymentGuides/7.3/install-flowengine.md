@@ -69,7 +69,7 @@ source "$HOME/.config/blueking/env.sh"
 ./scripts/bk-admin.sh grant "$BK_DEFAULT_SUPERUSER_BK_USERNAME" gw bk-flow-engine
 ```
 
-- `bk-admin.sh grant ... bkapp bk_flow_engine`：授予开发者中心应用 `bk_flow_engine` 的应用管理员（`ADMINISTRATOR`）角色，用于管理该应用。执行前会确认应用存在。
+- `bk-admin.sh grant ... bkapp bk_flow_engine`：授予开发者中心应用 `bk_flow_engine` 的应用管理员（`ADMINISTRATOR`）角色，用于管理该应用。执行前会确认应用存在。如后续有平台服务通过服务虚拟用户调用该应用且遇到应用级鉴权限制，可按需为 `$BK_ADMIN_VIRTUAL_USER_BK_USERNAME` 追加相同授权。
 - `bk-admin.sh grant ... gw bk-flow-engine`：授予 API 网关 `bk-flow-engine` 的网关管理员（`MAINTAINER`）角色，用于管理该网关。执行前会确认网关存在且归属当前环境，校验不通过时不会写入。
 
 社区版流程引擎不单独注册权限中心 4.0 系统，不执行 `iam4 system`。它的应用内系统超级管理员和空间管理员需单独授权，按需执行：
