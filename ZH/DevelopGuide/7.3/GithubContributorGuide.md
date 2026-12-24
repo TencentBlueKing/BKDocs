@@ -47,7 +47,7 @@
 | [AI 开发助手](https://github.com/TencentBlueKing/bk-aidev) | 暂未开源 |
 | [AI 开发助手-智能体插件](https://github.com/TencentBlueKing/bk-aidev-agent) | Public |
 | [分析处置平台](https://github.com/TencentBlueKing) | 暂未开源 |
-| [GSEKIT](https://github.com/TencentBlueKing/bk-process-config-manager) | Public，停止更新 |
+| [GSEKIT](https://github.com/TencentBlueKing/bk-process-config-manager) | Public，停止更新，请使用新产品[BSCP](https://github.com/TencentBlueKing/bk-bscp) |
 | [DB管理](https://github.com/TencentBlueKing/blueking-dbm) | Public |
 | [数据管理工具](https://github.com/TencentBlueKing/bk-dop) | Public |
 | [管控平台](https://github.com/TencentBlueKing/bk-gse) | 开源准备中 |

@@ -4601,11 +4601,11 @@ feature_path_map:  #https://bk.tencent.com/docs/markdown/ + 流程服务/产品�
   APIGateway/component/quickstart/create-api.md: ZH/APIGateway/1.10/UserGuide/component/quickstart/create-api.md
   APIGateway/apigateway/howto/import-resource-docs.md: ZH/APIGateway/1.10//UserGuide/apigateway/howto/import-resource-docs.md
 
-  # DOCS_URL_PREFIX': 'https://bk.tencent.com/docs' 无markdown/
+  # DOCS_URL_PREFIX': 'https://bk.tencent.com/docs/markdown/quickstart/python/python_preparations.md
   quickstart/: ZH/PaaS/DevelopTools/BaseGuide/quickstart/python/python_preparations.md
   topics/: ZH/PaaS/DevelopTools/BaseGuide/topics/paas/app_intro.md
   sdk/: ZH/PaaS/DevelopTools/BaseGuide/sdk/index.md
-  quickstart/python/python_hello_world: ZH/PaaS/DevelopTools/BaseGuide/quickstart/python/python_hello_world.md
+  quickstart/python/python_hello_world: ZH/PaaS/DevelopTools/BaseGuide/quickstartython/python_hello_world.md
   quickstart/python/python_setup_dev: ZH/PaaS/DevelopTools/BaseGuide/quickstart/python/python_setup_dev.md
   topics/paas/deploy_intro: ZH/PaaS/DevelopTools/BaseGuide/topics/paas/deploy_intro.md
   topics/company_tencent/python_framework_usage: ZH/PaaS/DevelopTools/BaseGuide/topics/company_tencent/python_framework_usage.md
@@ -9627,6 +9627,7 @@ feature_path_map:  #https://bk.tencent.com/docs/markdown/ + 流程服务/产品�
   ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_improve_gunicorn_perf: ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_improve_gunicorn_perf.md
   ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_install_apt_packages: ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_install_apt_packages.md
   ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_manage_django_admin: ZH/PaaS/1.5/BaseGuide/topics/tricks/py_how_to_manage_django_admin.md
+  ZH/PaaS/1.5/BaseGuide/topics/company_tencent/python_framework_usage: ZH/PaaS/DevelopTools/SaaSGuide/DevBasics/README.md
   EN/CMDB/Vedios.md: EN/CMDB/Video.md
   EN/PaaS/Vedios.md: EN/PaaS/Video.md
   EN/SOPS/3.28/Vedios.md: EN/SOPS/3.28/Video.md

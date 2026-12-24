@@ -49,17 +49,17 @@
             - 
               name: {{ IndexLogSearch }}
             - 
-              name: {{ IndexBKNotice }}
-            - 
-              name: {{ IndexBKAudit }}
-            - 
-              name: {{ IndexBKVision }}
-            -
-              name: {{ IndexNetworkManagement }}
-            - 
               name: {{ IndexBKFara }}
             - 
               name: {{ IndexBSCP }}
+            - 
+              name: {{ IndexBKVision }}
+            - 
+              name: {{ IndexBKNotice }}
+            - 
+              name: {{ IndexBKAudit }}
+            -
+              name: {{ IndexNetworkManagement }}
         - 
           name: {{ IndexPaaSService }}
           children:
@@ -68,17 +68,17 @@
             - 
               name: {{ IndexAPIGateway }}
             - 
-              name: {{ IndexSaaSDevelopmentDatabase }}
-            - 
-              name: {{ IndexMagicBox }}
-            - 
-              name: {{ IndexLessCode }}
-            - 
               name: {{ IndexUserManage }}
             -
               name: {{ IndexIAM }}
             - 
+              name: {{ IndexBKAIDev }}
+            - 
               name: {{ IndexBKFlow }}
+            - 
+              name: {{ IndexMagicBox }}
+            - 
+              name: {{ IndexLessCode }}
             - 
               name: {{ IndexDeveloperCenter }}
             - 
@@ -94,7 +94,7 @@
             - 
               name: {{ IndexIAMAccess }}
             - 
-              name: {{ IndexBKAIDev }}
+              name: {{ IndexSaaSDevelopmentDatabase }}
         - 
           name: {{ IndexAtomService }}
           children:
@@ -103,13 +103,13 @@
             - 
               name: {{ IndexJOB }}
             - 
-              name: {{ IndexGSE }}
-            - 
               name: {{ IndexBCS }}
             - 
-              name: {{ IndexDevops }}
-            - 
               name: {{ IndexBKBase }}
+            - 
+              name: {{ IndexGSE }}
+            - 
+              name: {{ IndexDevops }}
             - 
               name: {{ IndexDBM }}
             - 
@@ -139,17 +139,17 @@
             - 
               name: {{ DocLogSearch }}
             - 
+              name: {{ DocBKFara }}
+            - 
               name: {{ DocBSCP }}
+            - 
+              name: {{ DocBKVision }}
             - 
               name: {{ DocBKNotice }}
             - 
               name: {{ DocBKAudit }}
-            - 
-              name: {{ DocBKVision }}
             -
               name: {{ DocNetworkManagement }}
-            - 
-              name: {{ DocBKFara }}
         - 
           name: {{ DocPaaSService }}
           children:
@@ -158,17 +158,19 @@
             - 
               name: {{ DocAPIGateway }}
             - 
-              name: {{ DocSaaSDevelopmentDatabase }}
-            - 
-              name: {{ DocMagicBox }}
-            - 
-              name: {{ DocLessCode }}
-            - 
               name: {{ DocUserManage }}
             -
               name: {{ DocIAM }}
+            -
+              name: {{ DocBKAIDev }}
             - 
               name: {{ DocBKFlow }}
+            - 
+              name: {{ DocMagicBox }}
+            - 
+              name: {{ DocSaaSDevelopmentDatabase }}
+            - 
+              name: {{ DocLessCode }}
             - 
               name: {{ DocDeveloperCenter }}
             - 
@@ -183,8 +185,6 @@
               name: {{ DocDevelopStandard }}
             - 
               name: {{ DocIAMAccess }}
-            -
-              name: {{ DocBKAIDev }}
         - 
           name: {{ DocAtomService }}
           children:
@@ -193,13 +193,13 @@
             - 
               name: {{ DocJOB }}
             - 
-              name: {{ DocGSE }}
-            - 
               name: {{ DocBCS }}
             - 
-              name: {{ DocDevops }}
-            - 
               name: {{ DocBKBase }}
+            - 
+              name: {{ DocGSE }}
+            - 
+              name: {{ DocDevops }}
             - 
               name: {{ DocDBM }}
             - 
@@ -215,19 +215,19 @@
       name: {{  DocSceneCase  }}
       children:
         - 
-          name: {{ DocBasicManage }}
-        - 
-          name: {{ DocProcessChoreography }}
-        - 
-          name: {{ DocCIIntegration }}
-        - 
           name: {{ DocBasicPlan }}
         - 
           name: {{ DocMBPlan }}
         - 
           name: {{ DocBCSPlan }}
         - 
+          name: {{ DocBasicManage }}
+        - 
           name: {{ DocCIPlan }}
+        - 
+          name: {{ DocProcessChoreography }}
+        - 
+          name: {{ DocCIIntegration }}
     -
       name: {{ DocDevelopGuide }}
       children:

@@ -1,6 +1,6 @@
 ---
 name: 01修复与检测master产品配置
-overview: 当用户说“01同步”“01操作”或“帮我操作01同步”时执行两步：① 以 config/master/version-map.yml 为基准，同步 config/master/language/ZH.yml 与 EN.yml 各版本段链接的产品版本号，按语言校验并修正可确定的简介页路径；② 将 config/master 下的 co-map.yml、template.yml、version-map.yml、language/ZH.yml、language/EN.yml 共 5 个文件全量覆盖到 config/prod-community 对应文件，保持一模一样；prod-community 的 version-map7-2.yml、language/ZH-7-2.yaml、language/EN-7-2.yaml 这 3 个文件始终不动（即使 master 删除对应文件也不动）。异常检测以 version-map.yml 为准：实际目录侧以 version-map 为基准，version-map 没有的实际目录忽略；配置侧写了 version-map 没有的产品，仍按「该产品 @config/master/version-map.yml 不存在」报异常；配置目录与 version-map key 不一致按「产品目录不一致」报异常；version-map key、ZH/EN.yml 配置路径里的产品目录名、ZH/EN 实际产品目录名必须逐字一致。最后分 ZH/EN 输出三列表格（行号/路径/异常原因）。版本同步只改链接第二列，不增删行，不改显示名/描述/图片/extra/注释。另以 `config/master/template.yml` 为基准做 ZH/EN.yml 的 key 对齐检查与大小写修复（区分大小写，只修正仅大小写写错且同区唯一匹配的 key，不增删任何行；ZH/EN.yml 存在而 template.yml 不存在的 key 报异常「ZH/EN配置与template配置不匹配」）。另对 ZH.yml、EN.yml、template.yml、version-map.yml 检测并自动修复会导致 YML 解析失败的语法性错误（仅语法性错误，保留行尾空格与占位符空白风格；为修复格式/语法性错误可增删行，如补齐缺失的括号/引号/`-` 列表项、删除多余空行等，其他内容部分不动）。
+overview: 当用户说“01同步”“01操作”或“帮我操作01同步”时执行两步：① 以 config/master/version-map.yml 为基准，同步 config/master/language/ZH.yml 与 EN.yml 各版本段链接的产品版本号，按语言校验并修正可确定的简介页路径；② 将 config/master 下的 co-map.yml、template.yml、version-map.yml、language/ZH.yml、language/EN.yml 共 5 个文件全量覆盖到 config/prod-community 对应文件，保持一模一样；prod-community 的 version-map7-2.yml、language/ZH-7-2.yaml、language/EN-7-2.yaml 这 3 个文件始终不动（即使 master 删除对应文件也不动）。异常检测以 version-map.yml 为准：实际目录侧以 version-map 为基准，version-map 没有的实际目录忽略；配置侧写了 version-map 没有的产品，仍按「该产品 @config/master/version-map.yml 不存在」报异常；配置目录与 version-map key 不一致按「产品目录不一致」报异常；version-map key、ZH/EN.yml 配置路径里的产品目录名、ZH/EN 实际产品目录名必须逐字一致。最后分 ZH/EN 输出三列表格（行号/路径/异常原因）。版本同步只改链接第二列，不增删行，不改显示名/描述/图片/extra/注释。另以 `config/master/template.yml` 为基准做 ZH/EN.yml 的 key 对齐检查与大小写修复（区分大小写，只修正仅大小写写错且同区唯一匹配的 key，不增删任何行；ZH/EN.yml 存在而 template.yml 不存在的 key 报异常「ZH/EN配置与template配置不匹配」）。另对 ZH.yml、EN.yml、template.yml、version-map.yml 检测并自动修复会导致 YML 解析失败的语法性错误（仅语法性错误，保留行尾空格与占位符空白风格；为修复格式/语法性错误可增删行，如补齐缺失的括号/引号/`-` 列表项、删除多余空行等，其他内容部分不动）。另以 `config/master/template.yml` 占位符自上而下首次出现的顺序（树的前序，重复占位符取首次出现位置）为基准，对 `config/master/language/ZH.yml`、`config/master/language/EN.yml` **两者**的**每个版本段**内 key 行重排（ZH、EN 各自所有版本段逐段全排），使每个拥有 children 的节点整体顺序与 template.yml 一致、每个 children 下子节点顺序与 template.yml 一致；template.yml 有而 ZH/EN.yml 没有的 key 忽略不补行，ZH/EN.yml 有而 template.yml 没有的 key 不删行（另报异常）；只移动整行顺序，不增删行、不改任何行内容。再以已按 template.yml 重排的 `config/master/language/ZH.yml` 为顺序源，**每个版本段都重排**：严格对照 ZH.yml 同版本段（段号一一对应，不跨段套用）各行链接第二列产品目录名（路径第一段）首次出现顺序，重排 `config/master/version-map.yml` 对应段的产品 key 行顺序；version-map.yml 有而 ZH 该段未引用的 key 保持原有相对顺序排在段尾；只移动整行、不增删行、不改任何行内容（版本号不动）。
 todos:
   - id: load-map
     content: 按原始文本解析 config/master/version-map.yml，构建「大版本段 → 产品 → 版本号」映射（保留字面值，如 1.30/3.10）
@@ -15,11 +15,21 @@ todos:
     status: pending
     dependencies:
       - sync-versions
+  - id: reorder-by-template
+    content: 以 config/master/template.yml 占位符自上而下首次出现的顺序为基准，重排 config/master/language/ZH.yml、EN.yml 各版本段内 key 行行序；只移动整行，不增删行、不改行内容
+    status: pending
+    dependencies:
+      - fix-paths
+  - id: reorder-version-map
+    content: 以已按 template.yml 重排的 config/master/language/ZH.yml 各版本段链接第二列产品目录名首次出现顺序为基准，重排 config/master/version-map.yml 对应段产品 key 行顺序；只移动整行，不增删行、不改行内容
+    status: pending
+    dependencies:
+      - reorder-by-template
   - id: mirror-prod
     content: 将 config/master 的 co-map.yml、template.yml、version-map.yml、language/ZH.yml、language/EN.yml 共 5 个文件全量覆盖到 config/prod-community 对应文件，保持一模一样；prod-community 的 version-map7-2.yml、language/ZH-7-2.yaml、language/EN-7-2.yaml 始终不动
     status: pending
     dependencies:
-      - fix-paths
+      - reorder-version-map
   - id: report
     content: 复核版本一致性、行数与字段未变、5 个同步文件与 master 逐字节相同、3 个保护文件未改动；分 ZH/EN 输出三列表格（行号/路径/异常原因），不输出额外说明文字
     status: pending
@@ -48,6 +58,8 @@ todos:
 - **template 板块前缀自动纠正**：先检查并纠正 `config/master/template.yml` 自身——`{{ Index }}` 行至 `{{ Doc }}` 行之前为 Index 板块，其下所有 `{{ Xxx }}` 占位符必须以 `Index` 开头；`{{ Doc }}` 行之后为 Doc 板块，其下所有 `{{ Xxx }}` 占位符必须以 `Doc` 开头。发现前缀写错时自动纠正：去掉错误前缀（`Index`、`Doc` 或其错拼）再加本板块正确前缀，如 Doc 板块内 `{{ IndexBKMS }}`→`{{ DocBKMS }}`、Index 板块内 `{{ DocXxx }}`→`{{ IndexXxx }}`；只改占位符名，不改该行其他字段，不增删任何行，记入修正点表格（文件列取 `config/master/template.yml`）。纠正 template 后，再以纠正后的 template 为基准执行下述「template key 对齐检查与大小写修复」，去核对并修复 ZH/EN.yml。
 - **template key 对齐检查与大小写修复**：以纠正后的 `config/master/template.yml` 为基准，解析其中 `{{ Index }}` 及其下所有 `{{ IndexXxx }}` 为 Index 区合法 key 集合、`{{ Doc }}` 及其下所有 `{{ DocXxx }}` 为 Doc 区合法 key 集合，集合去重，**区分大小写**。对 ZH.yml、EN.yml 每个大版本段逐行检查：Index 区 key 必须属于 Index 区合法集合、Doc 区 key 必须属于 Doc 区合法集合。若某 key 不在所属区合法集合中，但忽略大小写后能唯一匹配到同区合法集合中的某个 key（即仅大小写写错，如 `DocBkAidev`→`DocBKAIDev`、`IndexBkAidev`→`IndexBKAIDev`），则自动修复为该合法 key 的准确大小写（只改 key 名，不改该行其他字段），记入修正点表格；若忽略大小写后仍无法唯一匹配同区合法 key（即 ZH/EN.yml 存在而 template.yml 不存在该 key），按异常原因「ZH/EN配置与template配置不匹配」逐条输出（行号取 ZH.yml/EN.yml 行号，路径列填该 key 名）。**不增删 `config/master/template.yml`、`config/master/language/ZH.yml`、`config/master/language/EN.yml` 这三个文件的任何行**，只做大小写等写错 key 的原地修复。
 - **YML 语法性错误检测与自动修复**：对 `config/master/language/ZH.yml`、`config/master/language/EN.yml`、`config/master/template.yml`、`config/master/version-map.yml` 检测会导致 YML 解析失败或不合规的语法性错误，包括 Tab 缩进（YAML 禁止用 Tab 缩进）、缩进层级错乱、值中含 `?` 等特殊字符未加引号（如含 `?` 的链接必须加引号）、引号/括号不配对、映射键值缺冒号或冒号后结构错误等；命中即自动修正为合法 YML 写法（Tab 改空格、补齐引号、修正缩进等），记入修正点表格。**仅语法性错误**：行尾空格、`{{ }}` 占位符内多余空格等不影响 YML 解析的风格不动；`template.yml` 的 `{% ... %}`、`{{ ... }}` 为模板标记，校验时须豁免、不得误判为语法错误；**为修复格式/语法性错误可增删行**（如补齐缺失的括号/引号、`-` 列表项标记、删除多余空行等），但只限格式性修复，不改任何其他内容。
+- **按 template.yml 顺序重排行序**：以 `config/master/template.yml` 中所有 `{{ Xxx }}` 占位符自上而下首次出现的顺序（即树的前序，重复占位符取首次出现位置）为基准顺序——该顺序同时满足「每个拥有 children 的节点整体顺序与 template.yml 一致」及「每个 children 下的子节点顺序与 template.yml 一致」。`config/master/language/ZH.yml` 与 `config/master/language/EN.yml` **两者都要重排**，且**每个大版本段都要重排**（ZH、EN 各自有多少个版本段就逐段全排，不限于某一段）：将每个段内所有 `key: [...]` 行按此基准顺序重排：只移动整行，不改任何行内容（显示名、链接、描述、图片、`extra`、缩进、注释符一律不动），段内行数不变，不增删任何行；template.yml 有而该段没有的 key 忽略（不补行）；该段有而 template.yml 没有的 key（异常「ZH/EN配置与template配置不匹配」）保持相对顺序排在段尾、不删除。段外的段头、注释、空行、`title` 行位置不动。重排产生的行序变动记入修正点表格。
+- **按 ZH 新顺序重排 version-map.yml 行序**：在 ZH.yml、EN.yml 均按 template.yml 重排完成后，以 `config/master/language/ZH.yml` 为顺序源，**每个大版本段都要重排**（version-map.yml 有多少个版本段就逐段全排，不遗漏任何一段）：严格取 `config/master/language/ZH.yml` **同版本段**（段号一一对应，不得跨段套用）中各行链接第二列的产品目录名（路径第一段）首次出现的顺序为基准，重排 `config/master/version-map.yml` 对应段的产品 `key: 版本号` 行顺序：ZH 该段引用的目录按首次出现顺序排在前面（仅保留 version-map.yml 中存在的 key），version-map.yml 有而 ZH 该段未引用的 key 保持原有相对顺序排在段尾。只移动整行，不改任何行的 key、版本号、引号、缩进等内容，段内行数不变，不增删任何行；段头行不动。重排产生的行序变动记入修正点表格。
 - **三方产品目录一致检查**：以 `config/master/version-map.yml` 各段 key 为准做三方核对：version-map key、`ZH.yml` / `EN.yml` 链接第二列中的产品目录名、`ZH/` / `EN/` 下的实际产品目录名必须逐字一致。配置路径写了 version-map 对应段没有的产品：异常原因「该产品 @config/master/version-map.yml 不存在」；配置路径产品目录名与 version-map 对应段 key 逐字不一致：异常原因「产品目录不一致」。命中任一配置侧原因后该产品该行不再重复报路径类异常。目录侧对比以 version-map 为基准：只检查 version-map key 是否有同名实际目录；version-map 没有的实际目录一律忽略，不报多余目录。不做 alias、大小写、连字符变体归并。
 - **路径校验**：按链接第二列第二段是否为版本号分流——非版本号的相对路径存在则不管、不存在列入异常（原因「路径不存在」）；超链接未违反规定则不管、违反列入异常（原因「超链接不合规」）。是版本号则按基准同步，同步后：version-map 有该 key、配置路径产品目录名与 key 一致，但实际路径不对（含版本目录不存在）→异常原因「路径不存在」；版本目录存在但指定简介文件找不到→异常原因「找不到简介文件」。校验基准为对应语言目录（`ZH.yml`→`ZH/`，`EN.yml`→`EN/`）；`null`、非路径值跳过。
 - **EN「是否上传英文版」前置判断**（按大版本段单调性，仅作用于 EN 配置产品已存在于 version-map 且实际路径缺失的校验）：某产品在段 G「有英文文档」=`EN/产品名/version-map[G][产品]/` 目录（递归）下存在带索引条目的 SUMMARY.md（任意二级标题下有 `* [xxx](...)` / `- [xxx](...)`）。对缺失路径（段 G、产品 P）：若 P 在所有段都无英文文档→未上传→该产品所有缺失路径忽略、不输出；若存在更低段 H（H<G）使 P 在 H 段有英文文档→违反「低版本有则高版本必须有」→再按实际路径判定（版本目录不存在→「路径不存在」，版本目录在但指定简介文件找不到→「找不到简介文件」）；若只有更高段有英文文档（高版本有、低版本可无）→该缺失合法、忽略、不输出。配置产品不在 version-map、配置目录或实际产品目录名与 version-map key 不一致时不套用此前置判断。ZH 不做此判断。
@@ -58,8 +70,8 @@ todos:
 
 ## 结构约束
 
-- **增删行总则**：仅「修复格式/YML 语法性错误」时允许增删行（如补齐缺失的括号/引号、`-` 列表项标记、删除多余空行等）；除此之外的一切内容（版本号同步、路径修正、key 对齐与大小写修复、板块前缀纠正、显示名、描述、图片、`extra`、注释符、行序等）一律不增删行、不动。
-- 版本同步只改链接第二列的路径文本；显示名、描述、图片、`extra`、缩进、注释符、行序一律不动。
+- **增删行总则**：仅「修复格式/YML 语法性错误」时允许增删行（如补齐缺失的括号/引号、`-` 列表项标记、删除多余空行等）；除此之外的一切内容（版本号同步、路径修正、key 对齐与大小写修复、板块前缀纠正、显示名、描述、图片、`extra`、注释符等）一律不增删行、不动。行序仅在「按 template.yml 顺序重排行序」及「按 ZH 新顺序重排 version-map.yml 行序」时允许调整（只移动整行，不增删行、不改行内容、段内行数不变），其余一律不动。
+- 版本同步只改链接第二列的路径文本；显示名、描述、图片、`extra`、缩进、注释符、行序一律不动（行序按「按 template.yml 顺序重排行序」单独调整）。
 - template key 对齐修复只改 key 名的大小写/拼写；不增删 `config/master/template.yml`、`config/master/language/ZH.yml`、`config/master/language/EN.yml` 三个文件的任何行。
 - YML 语法性错误修复只改导致解析失败的语法（Tab、缩进、引号、括号、`-` 列表项、多余空行等）；行尾空格与 `{{ }}` 占位符空白风格不动；为修复格式可增删行，但其他内容部分一律不动。
 - 版本同步所有段均**不新增、不删除**任何行；基准中有而目标中没有的产品行默认不补。
@@ -85,7 +97,9 @@ todos:
 3.4 先纠正 `config/master/template.yml` 自身 Doc/Index 板块前缀写错的占位符（如 Doc 板块的 `{{ IndexBKMS }}`→`{{ DocBKMS }}`），只改占位符名，不增删任何行。
 3.5 以纠正后的 `config/master/template.yml` 为基准做 key 对齐检查与大小写修复：区分大小写核对各段 Index 区/Doc 区 key；仅大小写写错且同区唯一匹配的原地修复，ZH/EN 存在而 template 不存在的 key 报「ZH/EN配置与template配置不匹配」；不增删任何行。
 3.6 对 ZH.yml、EN.yml、template.yml、version-map.yml 检测并自动修复 YML 语法性错误（Tab、缩进、特殊字符引号、括号、`-` 列表项、多余空行等），豁免 template.yml 的 `{% ... %}` / `{{ ... }}` 模板标记，保留行尾空格与占位符空白风格；为修复格式可增删行，其他内容不动。
-4. 复核 master 两个同步文件：版本不一致数必须为 0，行数不变。
+3.7 以 `config/master/template.yml` 占位符自上而下首次出现的顺序为基准，对 ZH.yml、EN.yml **两者的每个版本段**重排 key 行行序（逐段全排），使每个拥有 children 的节点整体顺序与 template.yml 一致、每个 children 下顺序与 template.yml 一致；只移动整行，不增删行、不改行内容，段内行数不变，记入修正点表格。
+3.8 以已按 template.yml 重排的 `config/master/language/ZH.yml` 为顺序源，**每个版本段都重排**：严格取 ZH.yml 同版本段（段号一一对应，不跨段套用）链接第二列产品目录名首次出现顺序，重排 `config/master/version-map.yml` 对应段产品 key 行顺序；version-map.yml 有而 ZH 该段未引用的 key 保持原相对顺序排在段尾；只移动整行、不增删行、不改行内容，段内行数不变，记入修正点表格。
+4. 复核 master 两个同步文件及 version-map.yml：版本不一致数必须为 0，行数不变，ZH/EN 行序与 template.yml 一致，version-map.yml 段内行序与 ZH 新顺序一致。
 5. 将 `config/master` 的 `co-map.yml`、`template.yml`、`version-map.yml`、`language/ZH.yml`、`language/EN.yml` 共 5 个文件逐个全量覆盖到 `config/prod-community` 对应路径，保持一模一样。**除此 5 个文件外，对 prod-community 不做任何操作**：不删除、不新增、不修改任何其他文件；master 侧删了 `version-map7-2.yml` 或新增 `version-map7-3.yml` 等都不跟随。
 6. 复核：5 个同步文件与 master 逐字节一致；其余所有文件（含 `version-map7-2.yml`、`language/ZH-7-2.yaml`、`language/EN-7-2.yaml`）保持原样、未被改动或删除；按输出格式分 ZH/EN 列出异常。
 7. 未经用户要求不提交 Git。
@@ -93,7 +107,7 @@ todos:
 ## 输出格式
 
 - 严格按以下固定结构输出，带标签行：`修正点：`、`异常点：`、`ZH：`、`EN：`。
-- `修正点：` 下输出修正点表格（版本号同步改动、可确定笔误修正、key 前缀纠正、template 板块前缀纠正、template key 大小写修复等实际改写 master 文件的地方），四列：`文件` | `行号` | `原值(错误值)` | `新值`；文件取 `config/master/template.yml`、`config/master/language/ZH.yml` 或 `config/master/language/EN.yml`；无修正点时不输出表格。
+- `修正点：` 下输出修正点表格（版本号同步改动、可确定笔误修正、key 前缀纠正、template 板块前缀纠正、template key 大小写修复、按 template.yml 顺序重排行序、按 ZH 新顺序重排 version-map.yml 行序等实际改写 master 文件的地方），四列：`文件` | `行号` | `原值(错误值)` | `新值`；文件取 `config/master/template.yml`、`config/master/language/ZH.yml`、`config/master/language/EN.yml` 或 `config/master/version-map.yml`；无修正点时不输出表格。
 - `异常点：` 单独一行作为父标题，与其下的 `ZH：`、`EN：` 之间空一行分隔，体现 ZH/EN 均隶属于异常点；`ZH：`、`EN：` 两段之间也空一行。
 - 每段只输出三列表格：`行号` | `路径` | `异常原因`。
 - 不输出段、key、文件、历史说明、修正历史、举例；没有异常时该段写「无」。
@@ -119,6 +133,107 @@ todos:
 - 先纠正 `config/master/template.yml` 自身 Doc/Index 板块前缀写错的占位符，再以纠正后的 template 为基准做 template key 对齐（区分大小写）：ZH/EN.yml 存在而 template.yml 不存在的 key 报「ZH/EN配置与template配置不匹配」，仅大小写写错且同区唯一匹配的原地修复，不增删任何行。
 
 ## 已知失败项
+
+### 失败路径逐条清单（2026-12-24，再次执行 01 复核）
+
+无修正点、无异常。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段一致；EN 49 处缺失路径经「是否上传英文版」前置判断全部合法忽略（47 处从未上传英文版、2 处仅更高段有英文文档）。行数不变（ZH 445、EN 185、template 317、version-map 148）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-24，明确 ZH/EN 逐段全排及 version-map 逐段对照 ZH 同版本段后执行）
+
+规则强化：ZH 与 EN 两者都按 template.yml 重排、每个版本段逐段全排；version-map.yml 每个版本段都重排，且严格对照 ZH.yml 同版本段（段号一一对应，不跨段套用）的目录顺序。用户已手动将 master `version-map.yml` 删除 `VideoTutorial` 并与 ZH 段对齐（6.2/7.0/7.1/7.2/7.3 五段），master 5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；无新增修正点。复核：ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段一致；版本不一致 0、异常 0、语法性错误 0；行数不变（ZH 445、EN 185、template 317、version-map 148）；保护文件未动。
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-24，新增按 ZH 新顺序重排 version-map.yml 行序后执行）
+
+以已按 template.yml 重排的 `config/master/language/ZH.yml` 各版本段链接第二列产品目录名首次出现顺序为基准，重排 `config/master/version-map.yml` 各段产品 key 行序（6.2 段 25 处、7.0 段 26 处、7.1 段 26 处、7.2 段 30 处、7.3 段 32 处行位置变动）；version-map.yml 有而 ZH 该段未引用的 key 保持原相对顺序排在段尾。只移动整行、不增删行、不改任何行内容（版本号不动），行数不变（153）；版本不一致 0、异常 0、语法性错误 0；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。
+
+| 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- |
+| config/master/version-map.yml | 2-26 | 6.2 段产品 key 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排 |
+| config/master/version-map.yml | 28-54 | 7.0 段产品 key 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排 |
+| config/master/version-map.yml | 56-82 | 7.1 段产品 key 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排 |
+| config/master/version-map.yml | 84-116 | 7.2 段产品 key 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排 |
+| config/master/version-map.yml | 118-152 | 7.3 段产品 key 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排 |
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-24，再次执行 01 复核）
+
+无修正点、无异常。行数不变（ZH 445、EN 185、template 317、version-map 153）；版本不一致 0、语法性错误 0、行序与 template.yml 一致；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-24，新增按 template.yml 顺序重排 ZH/EN 行序后执行）
+
+以 `config/master/template.yml` 占位符自上而下首次出现的顺序为基准，重排 `config/master/language/ZH.yml`（5 段，214 行位置变动）、`config/master/language/EN.yml`（2 段，70 行位置变动）各版本段内 key 行行序；每个拥有 children 的节点整体顺序与 template.yml 一致、每个 children 下顺序与 template.yml 一致。只移动整行、不增删行、不改行内容，行数不变（ZH 445、EN 185、template 317、version-map 153）；版本不一致 0、异常 0、语法性错误 0；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。
+
+| 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- |
+| config/master/language/ZH.yml | 7-91 | 6.2 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/ZH.yml | 93-180 | 7.0 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/ZH.yml | 182-264 | 7.1 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/ZH.yml | 266-353 | 7.2 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/ZH.yml | 355-445 | 7.3 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/EN.yml | 6-93 | 7.2 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+| config/master/language/EN.yml | 95-185 | 7.3 段 key 行序与 template.yml 不一致 | 按 template.yml 顺序重排 |
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-24，template.yml 格式/YML 语法性错误修复后执行）
+
+修正点 32 处（均为 `config/master/template.yml` 格式修复，按「增删行总则」允许调整缩进与增删空行）：22 处 `- ` 列表项缩进层级错乱（14/16/18/20/24/26 空格 → 8/12 空格）+ 10 处列表项间多余空行删除。修复后 template.yml 317 行、无空行、无 Tab、列表缩进结构合法、占位符集合与内容集合与 HEAD 完全一致；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动；ZH/EN 修正点 0、异常 0；语法性错误 0。
+
+| 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- |
+| config/master/template.yml | 56 | 24 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 58 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 73 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 75 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 78 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 80 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 101 | 20 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 111 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 113 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 147 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 151 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 167 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 169 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 171 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 173 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 175 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 206 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 208 | 26 空格缩进 `- ` | 12 空格缩进 `- ` |
+| config/master/template.yml | 227 | 14 空格缩进 `- ` | 8 空格缩进 `- ` |
+| config/master/template.yml | 229 | 18 空格缩进 `- ` | 8 空格缩进 `- ` |
+| config/master/template.yml | 231 | 18 空格缩进 `- ` | 8 空格缩进 `- ` |
+| config/master/template.yml | 235 | 16 空格缩进 `- ` | 8 空格缩进 `- ` |
+| config/master/template.yml | 53 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 64 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 65 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 77 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 100 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 103 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 159 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 195 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 203 | 列表项间多余空行 | 删除 |
+| config/master/template.yml | 212 | 列表项间多余空行 | 删除 |
+
+ZH：无
+
+EN：无
 
 ### 失败路径逐条清单（2026-12-23，version-map 7.2 段 Monitor 改回 3.9、7.3 段改为 3.12 后执行）
 

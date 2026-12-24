@@ -10,9 +10,11 @@ V7.3 起，平台产品接口统一经 API 网关访问，不再提供 ESB 产�
 
 私有化部署环境中，可在 API 网关查看网关 API 文档和组件 API 文档。网关文档与当前部署版本、已接入网关和环境配置相关，请以实际部署环境为准。
 
-访问入口：`{domain}/docs/apigw-api`
+访问入口：`apigw.{domain}/docs/api-docs`
 
-API 网关自身的接口说明见 [蓝鲸 APIGateway API](../../APIGateway/1.25/APIDocs/README.md)，域名参考 `http://apigw.{domain}/docs/apigw-api/bk-apigateway`。
+![网关 API 文档](./media/api-docs.png)
+
+API 网关自身的接口说明见 [蓝鲸 APIGateway API](../../APIGateway/1.25/APIDocs/README.md)，域名参考 `http://apigw.{domain}/docs/api-docs/bk-apigateway`。
 
 ### 三、调用说明
 
