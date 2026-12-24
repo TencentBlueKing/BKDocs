@@ -221,9 +221,11 @@
         - 
           name: {{ DocBCSPlan }}
         - 
-          name: {{ DocBasicManage }}
+          name: {{ DocAIOpsPlan }}
         - 
           name: {{ DocCIPlan }}
+        - 
+          name: {{ DocBasicManage }}
         - 
           name: {{ DocProcessChoreography }}
         - 
@@ -276,6 +278,8 @@
           name: {{ DocBCSDeploy }}
         - 
           name: {{ DocMonitorDeploy }}
+        - 
+          name: {{ DocAIOpsDeploy }}
         - 
           name: {{ DocDevopsDeploy }}
         - 
