@@ -134,6 +134,18 @@ todos:
 
 ## 已知失败项
 
+### 失败路径逐条清单（2026-12-24，续执行未完成任务）
+
+修正点 1 处（按 template.yml 顺序重排行序）：`config/master/language/ZH.yml` 7.3 段 Doc 区 L403-404 `DocMonitor` 与 `DocITSM` 行序颠倒（template.yml 中 `{{ DocITSM }}` 在 `{{ DocMonitor }}` 之前），交换两行顺序；只移动整行、不改行内容，行数不变（ZH 445、EN 185、template 317、version-map 148）。复核：版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段一致；EN 49 处缺失路径经「是否上传英文版」前置判断全部合法忽略。5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。
+
+| 文件 | 行号 | 原值(错误值) | 新值 |
+| --- | --- | --- | --- |
+| config/master/language/ZH.yml | 403-404 | 7.3 段 DocMonitor 在 DocITSM 之前，与 template.yml 顺序不一致 | 按 template.yml 顺序重排（DocITSM 在 DocMonitor 之前） |
+
+ZH：无
+
+EN：无
+
 ### 失败路径逐条清单（2026-12-24，再次执行 01 复核）
 
 无修正点、无异常。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段一致；EN 49 处缺失路径经「是否上传英文版」前置判断全部合法忽略（47 处从未上传英文版、2 处仅更高段有英文文档）。行数不变（ZH 445、EN 185、template 317、version-map 148）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。

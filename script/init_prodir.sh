@@ -5,6 +5,12 @@ version=$3  #创建的版本号目录
 
 [[ -z ${product} || -z ${version} || -z ${language} ]]  && echo "请设定配置" && exit 1
 
+if [[ ${language} == "EN" ]];then
+    placeholder="Coming soon"
+else
+    placeholder="敬请期待"
+fi
+
 product_dir="${version} ErrorCode ReleaseNotes"
 product_file="Vedios.md GithubContributorGuide.md"
 version_dir="APIDocs Architecture Operation UserGuide"
@@ -18,15 +24,15 @@ function init(){
     mkdir ${product}
     for i in ${product_file}
         do 
-            echo "待补充" >> ${product}/$i
+            echo "${placeholder}" >> ${product}/$i
         done
     for i in ${product_dir}
         do 
             mkdir -p ${product}/${i}
             if  [[ $i == "ReleaseNotes" ]];then
-                echo "待补充" >> ${product}/${i}/ReleaseNotes.md
+                echo "${placeholder}" >> ${product}/${i}/ReleaseNotes.md
             elif [[ $i == "ErrorCode" ]];then
-                echo "待补充" >> ${product}/${i}/${product}.md
+                echo "${placeholder}" >> ${product}/${i}/${product}.md
             elif [[ $i == ${version} ]];then
             cat >> ${product}/${version}/SUMMARY.md <<-EOF
 $(echo -e ${summary})
@@ -38,7 +44,7 @@ EOF
                             for k in ${userguide_dir}
                                 do 
                                      mkdir -p ${product}/${version}/${j}/${k}
-                                     echo "待补充" >> ${product}/${version}/${j}/${k}/README.md
+                                     echo "${placeholder}" >> ${product}/${version}/${j}/${k}/README.md
                                 done
                         else
                             if [[ $j == "Architecture" ]];then
@@ -51,7 +57,7 @@ EOF
 $(echo -e "# Summary \n\n## $j")
 EOF
                             fi
-                            echo "待补充" >> ${product}/${version}/${j}/README.md
+                            echo "${placeholder}" >> ${product}/${version}/${j}/README.md
                         fi
                     done
             fi 
