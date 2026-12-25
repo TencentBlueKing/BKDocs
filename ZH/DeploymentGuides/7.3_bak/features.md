@@ -297,7 +297,7 @@ bash ./scripts/setup_bkce7_saas.sh env set \
 
 全新部署统一使用**节点管理 3.0**（`bk-nodemgr`）安装 Agent、管理 Proxy 与插件，通过网络单元配置直连和跨网接入。旧版节点管理 2.x（`bk-nodeman`）不再提供前端或 SaaS（`ingress.enabled`、`saas.enabled` 为 `false`），但保留后端供监控平台调用（`backend.enabled` 为 `true`），无需手动启用旧版入口。
 
-基础套餐快装不上传节点管理组件包。部署节点管理 3.0 后，运行 `./scripts/setup_bkce7.sh -u nodemgr_packages` 上传，不再使用 7.2 的 `nm_gse_full` 流程。详见[部署节点管理 3.0](config-nodeman.md#deploy-nodemgr)和[下载组件包](config-nodeman.md#download-nodemgr-packages)。
+基础套餐快装不上传节点管理组件包。部署 `bk-nodeman` 后端后，需[单独上传 `bkmonitorbeat`](config-nodeman.md#upload-nodeman-bkmonitorbeat)。部署节点管理 3.0 后，仍需运行 `./scripts/setup_bkce7.sh -u nodemgr_packages` [上传组件包](config-nodeman.md#download-nodemgr-packages)；这两次上传的目标不同，不再使用 7.2 的 `nm_gse_full` 流程。
 
 <a id="nodemgr-plugin-v2-v3"></a>
 

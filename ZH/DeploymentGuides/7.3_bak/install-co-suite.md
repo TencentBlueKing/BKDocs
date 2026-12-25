@@ -315,7 +315,7 @@ curl -fsS -X POST "$BK_SCHEME://vminsert.$BK_DOMAIN/insert/0/prometheus/api/v1/i
 
 ## 部署监控平台
 
-监控平台部署依赖已完成的 BKBase、Kafka、Consul 等基础组件，以及节点管理 3.0 与 GSE Agent。前置部署 BKBase 时已要求部署容器管理平台（BCS）；如需启用容器监控或容器日志，还需先在 BCS 纳管当前集群并完成对接（见下文「推荐：对接容器管理平台」）。早期的“故障自愈”已整合到监控平台，桌面图标一并添加。
+监控平台部署依赖已完成的 BKBase、Kafka、Consul 等基础组件，以及节点管理 3.0 与 GSE Agent。部署前还要确认 `bk-nodeman` 后端已就绪，并已按[节点管理指南单独上传 `bkmonitorbeat`](config-nodeman.md#upload-nodeman-bkmonitorbeat)；节点管理 3.0 的组件包上传不能替代这一步。前置部署 BKBase 时已要求部署容器管理平台（BCS）；如需启用容器监控或容器日志，还需先在 BCS 纳管当前集群并完成对接（见下文「推荐：对接容器管理平台」）。早期的“故障自愈”已整合到监控平台，桌面图标一并添加。
 
 > **CoreDNS 提示**：`bkmonitor.<主域名>` 默认已在基础套餐阶段[配置集群内 DNS](custom-values.md#cluster-dns)时注册。如果基础阶段精简过域名列表、尚未包含该域名，请在部署前先执行 `./scripts/control_coredns.sh update "$INGRESS_SVC_IP" "bkmonitor.$BK_DOMAIN"` 补齐。
 

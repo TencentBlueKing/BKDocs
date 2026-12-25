@@ -14,10 +14,10 @@
     Monitor: 3.8
     LogSearch: 4.6
     BKnetwork: 6.1
+    APIGateway: "1.10"
     UserManage: 2.5
     IAM: 1.9
     PaaS: 2.14
-    APIGateway: "1.10"
     CMDB: "3.10"
     JOB: 3.7
     GSE: "2.0"
@@ -49,7 +49,6 @@
     GSE: "2.0"
     Devops: "2.0"
     DocumentationContributorGuide: 7.3
-    BKBase: "3.10"
 7.1:
     QuickStart: 7.2
     DeploymentGuides: 7.1
@@ -76,7 +75,6 @@
     GSE: "2.0"
     Devops: "2.0"
     DocumentationContributorGuide: 7.3
-    BKBase: "3.10"
 7.2:
     QuickStart: 7.2
     DeploymentGuides: 7.2
@@ -106,10 +104,6 @@
     GSE: 2.1
     Devops: "3.0"
     DocumentationContributorGuide: 7.3
-    BKBase: "3.10"
-    BKAudit: 1.14
-    BKVision: "1.0"
-    DBM: 1.5
 7.3:
     QuickStart: 7.3
     DeploymentGuides: 7.3
@@ -142,7 +136,4 @@
     GSE: 2.1
     Devops: "3.0"
     DocumentationContributorGuide: 7.3
-    BKAudit: 1.14
-    DBM: 1.5
-    BKMS: "1.0"
 

@@ -4,13 +4,30 @@
 
 ## 部署监控平台依赖的节点管理后端（`bk-nodeman`）
 
-监控平台仍依赖 `bk-nodeman` 的后端接口，按默认配置部署即可。无需开启旧版前端入口或 SaaS，也无需为旧版下载和上传 Agent、Proxy 或插件物料。
+监控平台仍依赖 `bk-nodeman` 的后端接口，使用默认配置部署，不开启旧版前端或 SaaS，也不往旧版后端上传 Agent、Proxy 或整套插件包。
 
 ```bash
 cd "$INSTALL_DIR/blueking"
 source "$HOME/.config/blueking/env.sh"
-helmfile -f base-blueking.yaml.gotmpl -l name=bk-nodeman sync
+helmfile -f base-blueking.yaml.gotmpl -l name=bk-nodeman sync &&
+  kubectl -n blueking rollout status deployment/bk-nodeman-backend-api
 ```
+
+<a id="upload-nodeman-bkmonitorbeat"></a>
+
+### 单独上传 `bkmonitorbeat`
+
+确认 `bk-nodeman` 后端就绪后，在中控机下载与本次部署配套的 `bkmonitorbeat` 插件包。若 `$INSTALL_DIR/gse2/plugins/bkmonitorbeat.tgz` 已有配套版本，可跳过下载。然后在 `$INSTALL_DIR/blueking` 单独执行上传：
+
+```bash
+bkdl-7-devel.sh -r latest bkmonitorbeat
+```
+
+```bash
+./scripts/setup_bkce7.sh -u plugin bkmonitorbeat
+```
+
+确认脚本输出 `uploaded new gse_plugin: bkmonitorbeat.tgz`。若提示找不到后端 Pod 或上传失败，先排查后端就绪状态和插件包，再重试。这条命令只向 `bk-nodeman` 上传指定包，不会将它安装到主机，也不替代下文[节点管理 3.0 的组件包上传](#download-nodemgr-packages)。两处使用同一份下载包，不必重复下载。
 
 <a id="deploy-nodemgr"></a>
 
@@ -175,7 +192,7 @@ source "$HOME/.config/blueking/env.sh"
 | `bk-collector` | 接收应用上报的调用链（Trace）、指标和日志，支持 OpenTelemetry（OTLP）、Jaeger、Zipkin 等协议。 | 应用接入 APM 或需要通过该采集器接收遥测数据时。 |
 | `bk-nodemgr-relay` | 运行在 Proxy 节点上，提供跨网安装跳板、HTTP 下载和回调转发。 | 跨网纳管时，与 `gse_proxy` 一起准备；纯直连不需要。 |
 
-在中控机下载与基础后台发行版配套的组件包。以下示例包含 Agent 和三个采集插件，可从命令中去掉不需要的采集插件。节点管理 3.0 需逐个指定独立插件包，不使用 7.2 的 `gse_plugins_freq` 等旧版合集。
+在中控机下载与基础后台发行版配套的组件包。以下示例包含 Agent 和三个采集插件，可去掉不需要的采集插件；若前面已下载配套的 `bkmonitorbeat`，也可从下载命令中去掉它，上传时仍会使用已有包。节点管理 3.0 需逐个指定独立插件包，不使用 7.2 的 `gse_plugins_freq` 等旧版合集。
 
 <!-- TODO(发布前): 将节点管理 3.0 物料的下载命令切换为正式的 bkdl-7.3-stable.sh，并核对制品别名。 -->
 
