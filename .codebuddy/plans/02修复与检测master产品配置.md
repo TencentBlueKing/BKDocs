@@ -139,26 +139,6 @@ todos:
 
 > 仅滚动保留最近 5 条执行记录：每次执行后写入新记录并删除更早条目；历史清单仅作存档，不参与任何检测/修复逻辑。
 
-### 失败路径逐条清单（2026-12-25，用户调整配置后执行 02）
-
-用户已手动调整 master 的 `version-map.yml`、`ZH.yml`、`EN.yml`（显示名与双向核对差异大幅收敛）。无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。异常仅剩 ZH 1 处、EN 0 处。
-
-ZH：
-
-| 行号 | 路径 | 异常原因 |
-| --- | --- | --- |
-| 58 | IndexAPIDocument/DocAPIDocument（API网关 ≠ API文档） | Index与Doc显示名不一致 |
-
-EN：无
-
-### 失败路径逐条清单（2026-12-25，修正最后 1 处显示名后执行 02）
-
-用户已修正 ZH.yml 6.2 段 IndexAPIDocument/DocAPIDocument 显示名不一致（移除 IndexAPIDocument），异常全部清零。无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。无异常。
-
-ZH：无
-
-EN：无
-
 ### 失败路径逐条清单（2026-12-25，复核执行 02）
 
 无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。无异常。
@@ -183,6 +163,22 @@ EN：无
 | --- | --- | --- | --- |
 | config/master/language/ZH.yml | 35→30 | 6.2 段 IndexAPIGateway 行序与 template.yml 不一致 | 按 template.yml 顺序重排（IndexPaaSService 之后） |
 | config/master/version-map.yml | 20→16 | 6.2 段 APIGateway 行序与 ZH 新顺序不一致 | 按 ZH 新顺序重排（BKnetwork 之后） |
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-25，复核执行 02）
+
+无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。无异常。
+
+ZH：无
+
+EN：无
+
+### 失败路径逐条清单（2026-12-25，复核执行 02）
+
+无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。无异常。
 
 ZH：无
 
