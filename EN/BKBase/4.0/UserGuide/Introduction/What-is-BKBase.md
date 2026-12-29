@@ -1,6 +1,6 @@
 ## What Is BKBase?
 
-BKBase is a data processing platform for business operations, deployment management, data development, and analytics. It ingests data from business systems, logs, databases, message queues, and APIs. In one workspace, you can clean, structure, transform, store, and query data for analytics, monitoring, visualization, and other applications.
+BlueKing Base Computing Platform (BKBase) is designed for business operations, deployment management, data development, and analytics. It ingests data from business systems, logs, databases, message queues, and APIs. In one workspace, you can clean, structure, transform, store, and query data for analytics, monitoring, visualization, and other applications.
 
 ### What problems does BKBase solve?
 

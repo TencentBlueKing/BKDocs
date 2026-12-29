@@ -14,8 +14,8 @@
 |前端开发规范 |公共基础 |所有前端岗位的研发必须遵守的规范，主要内容有编码结构、变量命名、代码注释、文件引用、代码性能、安全、移动端等 |[开始学习](../DevSpecification/FrontendDevSpec/README.md) |
 |后台开发规范 |公共基础 |所有后台岗位的研发必须遵守的规范，主要内容有编码规范、安全规范、单元测试、DB 设计与使用规范、基于蓝鲸 “ PaaS - 开发者中心” 的 Python 实践经验 |[开始学习](../DevSpecification/BackendDevStandards/README.md) |
 |对接企业登录 |用户管理 | 该教程将指导开发者如何将企业内已有的用户信息和登录方式对接到蓝鲸体系。|[开始学习](../../UserManage/IntegrateGuide/Docking_enterprise_login_system/use_bk_login.md) |
-|消息组件自定义接入 |APIGateway |通过该教程可以添加软件的消息通知渠道。 |[开始学习](../../APIGateway/DevelopTools/CMSI.md) |
-|微信组件自定义接入 |APIGateway |通过该教程可以添加软件的微信通知渠道。 |[开始学习](../../APIGateway/DevelopTools/WeChat.md) |
+|消息组件自定义接入 |消息管理 |通过该教程可以配置和扩展蓝鲸消息管理（bk-cmsi）的通知渠道。 |[开始学习](../../CMSI/2.3/DevelopTools/CustomChannel.md) |
+|微信组件自定义接入 |消息管理 |通过该教程可以接入企业微信或微信公众号消息通知渠道。 |[开始学习](../../CMSI/2.3/UserGuide/Feature/WeChat.md) |
 |Python 开发框架|PaaS 平台-开发者中心 |快速在蓝鲸 PaaS 平台上开发 SaaS 的 `Python 框架` 。该开发框架基于 `Django 框架` 架构，并在此基础上进行扩展，增加蓝鲸系统的特有功能，例如：`身份验证`、`ESB 调用` 及 `模板渲染` 等功能，以便开发者可以更专注于 SaaS 的 `逻辑开发` 。|[开始学习](../../PaaS/DevelopTools/SaaSGuide/DevBasics/README.md)|
 |SaaS 开发者资料库|PaaS 平台-开发者中心 |学习“PaaS 平台-开发者中心”的功能，使用 Django、NodeJS、Docker 等方式开发 SaaS ，结合已有的前端公共组件，掌握快速开发一个 SaaS 工具的技能，提升企业的办公效率。 |[开始学习](../../PaaS/1.5/BaseGuide/quickstart/python/python_hello_world.md)|
 |移动端开发指南|PaaS 平台-开发者中心 |“PaaS 平台-开发者中心” 可以进行移动端的系统研发，如 H5 、小程序等，该教程提供移动端的开发指南。请根据自己的 PaaS 平台版本，学习对应的教程。 |[开始学习](../../PaaS/DevelopTools/MobileGuide/Mobile_development_v2.md) |
