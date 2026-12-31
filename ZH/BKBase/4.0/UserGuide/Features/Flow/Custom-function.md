@@ -75,50 +75,291 @@
 
 ### 编写函数逻辑
 
-处理逻辑支持 **`代码模式`** 和 **`AI Agent 模式`**。代码模式可选择 Python 或 Java。
+处理逻辑支持 **`代码模式`** 和 **`AI Agent 模式`**。代码模式支持 **Python（3.6.9）** 和 **Java（JDK 1.8）** 两种开发语言。
 
-Python 页面明确要求：
+选择函数类型并配置输入输出参数后，页面会自动生成对应的代码框架。使用 AI Agent 模式时，也应逐项核对生成的参数、返回类型、异常处理和依赖包，最终以调试结果为准。
 
-- Python 版本为 3.6.9；
+### 各类函数开发指南
 
-- 必须实现 `call` 方法，不能修改方法名；
+#### 通用开发规范与类型映射
 
-- `call` 方法的参数数量、类型和顺序必须与页面定义一致；
+开发前请遵循以下规范，避免编译、校验或运行失败：
 
-- 返回值必须与返回类型一致。
+- **运行环境版本**：Java 为 **JDK 1.8**，Python 为 **3.6.9**。
+- **函数与类命名**：
+  - 函数名称由平台自动添加 `udf_` 前缀，总长度为 5~80 个字符，仅允许小写英文字母、数字和单下划线（禁止连续下划线或以下划线结尾）。
+  - Java 类名须为函数名对应的帕斯卡命名（例如函数名 `udf_concat_str` 对应类名 `UdfConcatStr`），且不要修改默认生成的 `package com.tencent.bk.base.dataflow.udf.functions;`、父类继承关系、默认 `import` 和入口方法名。
+- **签名一致性**：代码中的输入参数个数、类型、顺序以及返回值类型，必须与页面配置保持一致。
+- **数据类型映射**：
 
-下面的 UDF 接收一个字符串，去除首尾空格并转换为大写：
+| 页面配置类型 | Java 入参类型 | Java 返回类型 | Python 类型 |
+| --- | --- | --- | --- |
+| `string` | `String` | `String` | `str` |
+| `int` | `int` | `Integer` | `int` |
+| `long` | `long` | `Long` | `int` |
+| `float` | `float` | `Float` | `float` |
+| `double` | `double` | `Double` | `float` |
 
-```python
-def call(value):
-    if value is None:
-        return None
-    return str(value).strip().upper()
+- **安全校验约束**：
+  - **Python**：调试前会进行语法与 AST 静态检查。代码必须包含对应函数类型的入口方法，不支持无模块名的相对导入，且禁止导入平台沙箱禁用列表中的高危模块（如 `os` 等）。
+  - **Java**：调试前会在 `JavaSecurityManager` 沙箱中试运行校验，禁止文件系统读写、网络访问、进程执行等受限系统调用。
+- **性能选型建议**：底层计算引擎基于 JVM 运行，Python 函数通过 JEP 跨语言执行存在额外调用开销。对吞吐量和延迟要求较高的实时计算场景，建议优先使用 Java 开发。
+
+#### UDF（标量函数）
+
+UDF（User-Defined Scalar Functions）将零个、一个或多个标量值映射为一个新的标量值（一进一出）。
+
+**Java 开发**
+
+继承 `AbstractUdf` 并实现 `call` 方法，返回值类型使用对应的装箱类型（如 `String`、`Integer`、`Long`、`Float`、`Double`）。以下示例实现两个字符串拼接（输入：`string`、`string`；输出：`string`）：
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udf.AbstractUdf;
+
+public class UdfConcatStr extends AbstractUdf {
+
+  public String call(String a, String b) {
+    if (a == null && b == null) {
+      return null;
+    }
+    return (a == null ? "" : a) + (b == null ? "" : b);
+  }
+}
 ```
 
-对应的函数定义应包含一个 `string` 类型输入参数，并设置 `string` 返回类型。空值分支可以避免对 `None` 直接调用字符串方法。
+**Python 开发**
 
-使用 AI Agent 模式时，也应逐项核对生成的参数、返回类型、异常处理和依赖包，最终以调试结果为准。
+必须实现 `call` 方法，不能修改方法名。以下示例实现相同逻辑（输入：`string`、`string`；输出：`string`）：
+
+```python
+# -*- coding: utf-8 -*-
+def call(a, b):
+    if a is None and b is None:
+        return None
+    return ("" if a is None else str(a)) + ("" if b is None else str(b))
+```
+
+**SQL 调用示例**
+
+```sql
+SELECT
+  udf_concat_str(field_a, field_b) AS merged_str
+FROM <source_table>
+```
+
+#### UDTF（表函数）
+
+UDTF（User-Defined Table Functions）将零个、一个或多个标量值作为输入，返回包含一列或多列、一行或多行的数据（一进多出）。
+
+**Java 开发**
+
+继承 `AbstractUdtf` 并实现 `public void call(...)` 方法，通过父类提供的 `collect(Object[] row)` 输出每一行结果。`Object[]` 的长度、元素顺序与类型必须与页面配置的返回参数列表一致。以下示例按指定分隔符拆分字符串，输出拆分后的字符串及其长度（输入：`string`、`string`；输出：`string`、`int`）：
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udtf.AbstractUdtf;
+
+public class UdfSplitStr extends AbstractUdtf {
+
+  public void call(String str, String separator) {
+    if (str == null || separator == null || separator.isEmpty()) {
+      return;
+    }
+    for (String item : str.split(separator)) {
+      Object[] row = new Object[2];
+      row[0] = item;
+      row[1] = item.length();
+      collect(row);
+    }
+  }
+}
+```
+
+**Python 开发**
+
+需保留代码框架生成的 `_result_rows`、`collect(row)` 与 `get_result()` 方法，并在 `call(...)` 中调用 `collect(row)` 收集每行结果。传给 `collect` 的 `row` 必须是包含单行各列值的 `list` 或 `tuple`，元素个数、顺序与返回类型配置一致；`get_result()` 用于向引擎返回并清空当次结果，请勿删除或改名。以下示例实现相同逻辑（输入：`string`、`string`；输出：`string`、`int`）：
+
+```python
+# -*- coding: utf-8 -*-
+_result_rows = []
+
+
+def collect(row):
+    if not isinstance(row, (list, tuple)):
+        raise TypeError("collect 的参数必须为包含一行字段值的 list 或 tuple")
+    _result_rows.append(list(row))
+
+
+def get_result():
+    global _result_rows
+    result = _result_rows
+    _result_rows = []
+    return result
+
+
+def call(text, separator):
+    if text is None or not separator:
+        return
+    for item in str(text).split(separator):
+        collect([item, len(item)])
+```
+
+**SQL 调用示例**
+
+调用 UDTF 时需配合 `LATERAL TABLE` 语法使用，支持 `CROSS JOIN` 和 `LEFT JOIN`：
+
+- **CROSS JOIN**：左表每一行与 UDTF 产出的每一行关联；若 UDTF 未产出任何数据，该行不会输出。
+
+```sql
+SELECT sss, word, word_len
+FROM <source_table>, LATERAL TABLE(udf_split_str(sss, '-')) AS T(word, word_len)
+```
+
+- **LEFT JOIN**：若 UDTF 未产出任何数据，展开列以 `NULL` 填充，语句末尾必须添加 `ON TRUE`。
+
+```sql
+SELECT sss, word, word_len
+FROM <source_table>
+LEFT JOIN LATERAL TABLE(udf_split_str(sss, '-')) AS T(word, word_len) ON TRUE
+```
+
+> 说明：`LEFT JOIN LATERAL TABLE(...) ON TRUE` 的具体可用范围取决于对应计算节点引擎支持情况，建议在目标节点中先通过调试验证。
+
+#### UDAF（聚合函数）
+
+UDAF（User-Defined Aggregate Functions）将多行数据（一列或多列）聚合为单个标量值（多进一出）。
+
+**Java 开发**
+
+继承 `AbstractUdaf<Map<K, V>, ReturnType>`，以 `Map` 作为累加器容器，并实现以下 5 个方法：
+
+- `createAccumulator()`：初始化累加器 `Map`；
+- `accumulate(Map<K, V> acc, ...)`：处理每条到达的数据并更新累加器；
+- `merge(Map<K, V> acc, Map<K, V> other)`：合并分布式计算中不同分区的累加器；
+- `getValue(Map<K, V> acc)`：根据累加器计算最终返回值；
+- `resetAccumulator(Map<K, V> acc)`：计算周期结束后重置累加器。
+
+注意：**不允许定义内部类**，累加器统一使用 `Map` 存储状态。以下示例计算 `long` 字段的平均值（输入：`long`；输出：`double`）：
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udaf.AbstractUdaf;
+import java.util.HashMap;
+import java.util.Map;
+
+public class UdfCalcAvg extends AbstractUdaf<Map<String, Long>, Double> {
+
+  public Map<String, Long> createAccumulator() {
+    Map<String, Long> acc = new HashMap<String, Long>();
+    acc.put("sum", 0L);
+    acc.put("count", 0L);
+    return acc;
+  }
+
+  public Double getValue(Map<String, Long> acc) {
+    if (acc == null || acc.get("count") == null || acc.get("count") == 0L) {
+      return null;
+    }
+    return (double) acc.get("sum") / acc.get("count");
+  }
+
+  public void accumulate(Map<String, Long> acc, long value) {
+    acc.put("sum", acc.get("sum") + value);
+    acc.put("count", acc.get("count") + 1L);
+  }
+
+  public void merge(Map<String, Long> acc, Map<String, Long> other) {
+    acc.put("sum", acc.get("sum") + other.get("sum"));
+    acc.put("count", acc.get("count") + other.get("count"));
+  }
+
+  public void resetAccumulator(Map<String, Long> acc) {
+    acc.put("sum", 0L);
+    acc.put("count", 0L);
+  }
+}
+```
+
+**Python 开发**
+
+Python UDAF 必须定义 `init`、`get_value`、`accumulate`、`merge`、`reset_accumulator` 五个入口函数，并遵循以下要求：
+
+- 保留系统自动生成的 `from <func_name>_util import convert_dict` 及 `@convert_dict` 装饰器（用于将 Java `Map` 累加器转换为 Python `dict`），切勿删除；
+- `init()` 返回的字典中，所有 key 的类型必须一致，所有 value 的类型也必须一致；
+- `accumulate`、`merge`、`reset_accumulator` 执行完毕后，必须返回更新后的累加器字典。
+
+以下示例计算 `long` 字段的平均值（假设函数名为 `udf_calc_avg`，输入：`long`；输出：`double`）：
+
+```python
+# -*- coding: utf-8 -*-
+from udf_calc_avg_util import convert_dict
+
+
+def init():
+    return {"sum": 0, "count": 0}
+
+
+@convert_dict
+def get_value(accumulator):
+    if accumulator.get("count", 0) == 0:
+        return None
+    return float(accumulator.get("sum", 0)) / accumulator.get("count")
+
+
+@convert_dict
+def accumulate(accumulator, value):
+    if value is not None:
+        accumulator["sum"] += value
+        accumulator["count"] += 1
+    return accumulator
+
+
+@convert_dict
+def merge(accumulator1, accumulator2):
+    accumulator1["sum"] += accumulator2["sum"]
+    accumulator1["count"] += accumulator2["count"]
+    return accumulator1
+
+
+@convert_dict
+def reset_accumulator(accumulator):
+    accumulator["sum"] = 0
+    accumulator["count"] = 0
+    return accumulator
+```
+
+**SQL 调用示例**
+
+```sql
+SELECT
+  category,
+  udf_calc_avg(amount) AS avg_amount
+FROM <source_table>
+GROUP BY category
+```
 
 ### 配置依赖包
 
-Python 函数可以在定义页添加依赖包。
+函数定义页支持按开发语言配置依赖：Java 函数支持配置 Maven 依赖，Python 函数仅支持使用平台运行环境中已预装的预设包。
 
 ![依赖包配置](../media/Task-custom-function-05-dependency-table.png)
 
-页面给出的依赖规则包括：
+**Python 依赖规则**：
 
-- 包名填写 `pip install` 使用的名称；安装名可能与 `import` 名不同，例如安装 `pycryptodome` 后使用 `Crypto`；
+- **仅支持平台预设包**：Python 运行时不会动态执行 `pip install` 下载自定义第三方包，仅可使用内置标准库及平台沙箱预装的预设包（具体可用包及版本以页面「预设包」列表为准，例如 `jieba`、`numpy`、`pandas`、`scipy` 等）；
+- `json`、`re`、`math`、`datetime` 等 Python 标准库已内置，无需额外添加（受平台沙箱安全策略限制的高危模块如 `os` 等会在调试校验阶段被禁止导入）；
+- 可在页面从预设包列表中选择或批量添加预设包用于声明与记录依赖，依赖表展示来源、包名、版本、说明和操作；
+- 如需新增平台未预装的第三方 Python 库，请联系平台管理员在运行环境中统一预装。
 
-- 版本约束支持 `==`、`>=`、`~=` 和范围表达式，例如 `>=1.20,<2.0`；
+**Java 依赖规则**：
 
-- `json`、`re`、`os`、`sys` 等 Python 标准库已经内置，不需要重复添加；
-
-- 可选择预设包，也可以使用批量添加预设包入口；
-
-- 依赖表展示来源、包名、版本、说明和操作。
-
-为保证函数可复现，应尽量指定明确版本或兼容范围，避免使用无约束版本。添加第三方包前，还应确认包来源、许可证、安全风险和平台运行环境是否支持。
+- 支持在依赖配置中填写 Maven 坐标，包括 `groupId`、`artifactId` 和 `version`；
+- Maven 坐标不允许包含 `<`、`>`、`&` 等特殊字符；
+- 打包编译时系统会自动将所配依赖注入构建配置并从平台 Maven 仓库拉取，建议指定明确版本以保证构建可复现；添加前应确认包来源、许可证及安全风险。
 
 ### 调试函数
 
@@ -233,6 +474,10 @@ FROM 1_nek_ramdom_event_data
 - 依赖包使用受控来源，并固定可复现的版本范围；
 
 - 上线新版本前，使用与生产字段类型一致的样例完成 SQL 调试；
+
+- 重新发布并上线自定义函数后，重启已引用该函数的 Dataflow 任务即可生效（若函数签名有变更，需先调整并保存对应 SQL 节点后再重启）；
+
+- 切换函数类型（UDF/UDTF/UDAF）后，若已手动编写代码，页面不会自动覆盖已有代码，请按目标类型的开发规范调整代码结构；
 
 - 通过版本记录和关联任务判断变更影响；
 

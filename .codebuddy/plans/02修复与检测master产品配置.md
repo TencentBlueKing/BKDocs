@@ -142,6 +142,22 @@ todos:
 
 > 仅滚动保留最近 5 条执行记录：每次执行后写入新记录并删除更早条目；历史清单仅作存档，不参与任何检测/修复逻辑。新写入的异常表格统一采用四列表格（行号/路径/异常点/异常原因），「Index与Doc显示名不一致」按配对合并为一行并列出两侧行号；以下早期存档表格保留其原始格式，不作改动。
 
+### 失败路径逐条清单（2026-12-31，执行 02）
+
+无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。异常 5 条（ZH 5、EN 0）。
+
+ZH：
+
+| 行号 | 路径 | 异常点 | 异常原因 |
+| --- | --- | --- | --- |
+| 438 | DeploymentGuides/7.3/maintenance.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 maintenance.md 找不到 |
+| 439 | DeploymentGuides/7.3/install-bkce.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-bkce.md 找不到 |
+| 440 | DeploymentGuides/7.3/install-bcs.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-bcs.md 找不到 |
+| 441 | DeploymentGuides/7.3/install-co-suite.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-co-suite.md 找不到 |
+| 442 | DeploymentGuides/7.3/install-bkaidev.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-bkaidev.md 找不到 |
+
+EN：无
+
 ### 失败路径逐条清单（2026-12-29，执行 02）
 
 无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同版本段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；本次覆盖将 prod-community EN.yml 7.3 段 IndexITSM/DocITSM 显示名「ITSM」同步为 master 的「AITSM」；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。异常 5 条（ZH 5、EN 0）。
@@ -204,13 +220,5 @@ ZH：
 | 440 | DeploymentGuides/7.3/install-bcs.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-bcs.md 找不到 |
 | 441 | DeploymentGuides/7.3/install-co-suite.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-co-suite.md 找不到 |
 | 442 | DeploymentGuides/7.3/install-bkaidev.md | 找不到简介文件 | 版本目录 ZH/DeploymentGuides/7.3/ 存在但指定简介文件 install-bkaidev.md 找不到 |
-
-EN：无
-
-### 失败路径逐条清单（2026-12-25，复核执行 02）
-
-无修正点。版本不一致 0、语法性错误 0、template 板块前缀问题 0、重复行 0、template key 对齐问题 0、配置目录名大小写/拼写差异 0、实际目录侧「产品目录不一致」0；ZH/EN 各版本段行序与 template.yml 一致，version-map.yml 各段行序与 ZH 同段 Index 区目录顺序一致；行数（ZH 447、EN 187、template 321、version-map 139）；5 个覆盖文件已全量覆盖到 prod-community，逐字节一致；保护文件未动。无异常。
-
-ZH：无
 
 EN：无

@@ -65,36 +65,291 @@ Match the declared return type to the implementation. If the number, type, or or
 
 ### Write function logic
 
-Use **Code Mode** or **AI Agent Mode**. Code Mode supports Python and Java.
+Use **Code Mode** or **AI Agent Mode**. Code Mode supports **Python (3.6.9)** and **Java (JDK 1.8)**.
 
-The documented Python form specifies Python 3.6.9. Implement a method named `call`, with the configured parameter count, types, and order. The return value must match the return type.
+After you select a function type and configure the inputs and return types, the page generates a matching code skeleton. If you use AI Agent Mode, review the generated parameters, return type, error handling, and dependencies, and verify them through debugging.
 
-This UDF trims and uppercases a string:
+### Development guide by function type
 
-```python
-def call(value):
-    if value is None:
-        return None
-    return str(value).strip().upper()
+#### General guidelines and type mapping
+
+Follow these rules to avoid compilation, validation, or runtime failures:
+
+- **Runtime versions**: **JDK 1.8** for Java and **Python 3.6.9** for Python.
+- **Function and class naming**:
+  - BKBase automatically adds the `udf_` prefix. The full function name must be 5 to 80 characters long and contain only lowercase letters, digits, and single underscores (no consecutive or trailing underscores).
+  - For Java, the class name must be the PascalCase form of the function name (for example, `udf_concat_str` maps to `UdfConcatStr`). Keep the generated `package com.tencent.bk.base.dataflow.udf.functions;`, parent class, default imports, and entry method names unchanged.
+- **Signature consistency**: Parameter count, types, order, and return types in the code must match the form definition.
+- **Data type mapping**:
+
+| Configured type | Java input type | Java return type | Python type |
+| --- | --- | --- | --- |
+| `string` | `String` | `String` | `str` |
+| `int` | `int` | `Integer` | `int` |
+| `long` | `long` | `Long` | `int` |
+| `float` | `float` | `Float` | `float` |
+| `double` | `double` | `Double` | `float` |
+
+- **Security checks**:
+  - **Python**: Before execution, the platform runs syntax and AST checks. You must define the required entry functions for the chosen function type. Relative imports without a module name are not supported, and imports blocked by the sandbox policy (such as `os`) are rejected.
+  - **Java**: Before execution, the platform validates the function inside a `JavaSecurityManager` sandbox. Restricted operations such as file I/O, network access, and process execution are not allowed.
+- **Performance guidance**: Because the underlying compute engines run on the JVM, Python functions incur cross-language invocation overhead through JEP. Prefer Java for high-throughput or latency-sensitive streaming jobs.
+
+#### UDF (Scalar Function)
+
+A UDF (User-Defined Scalar Function) maps zero, one, or more scalar inputs to a single scalar output (one to one).
+
+**Java**
+
+Extend `AbstractUdf` and implement `call`. Use boxed types (`String`, `Integer`, `Long`, `Float`, `Double`) for the return type. The following example concatenates two strings (inputs: `string`, `string`; return: `string`):
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udf.AbstractUdf;
+
+public class UdfConcatStr extends AbstractUdf {
+
+  public String call(String a, String b) {
+    if (a == null && b == null) {
+      return null;
+    }
+    return (a == null ? "" : a) + (b == null ? "" : b);
+  }
+}
 ```
 
-Use one `string` input parameter and a `string` return type. The null check avoids string operations on `None`.
+**Python**
 
-If using AI Agent Mode, verify generated parameters, return type, error handling, and dependencies through debugging.
+Implement `call` without renaming it. The following example implements the same logic (inputs: `string`, `string`; return: `string`):
+
+```python
+# -*- coding: utf-8 -*-
+def call(a, b):
+    if a is None and b is None:
+        return None
+    return ("" if a is None else str(a)) + ("" if b is None else str(b))
+```
+
+**SQL usage**
+
+```sql
+SELECT
+  udf_concat_str(field_a, field_b) AS merged_str
+FROM <source_table>
+```
+
+#### UDTF (Table Function)
+
+A UDTF (User-Defined Table Function) takes zero, one, or more scalar values and emits zero, one, or more rows with one or more columns (one to many).
+
+**Java**
+
+Extend `AbstractUdtf`, implement `public void call(...)`, and emit each output row with `collect(Object[] row)`. The length, order, and element types of `Object[]` must match the configured return fields. The following example splits a string by a delimiter and emits each token and its length (inputs: `string`, `string`; return: `string`, `int`):
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udtf.AbstractUdtf;
+
+public class UdfSplitStr extends AbstractUdtf {
+
+  public void call(String str, String separator) {
+    if (str == null || separator == null || separator.isEmpty()) {
+      return;
+    }
+    for (String item : str.split(separator)) {
+      Object[] row = new Object[2];
+      row[0] = item;
+      row[1] = item.length();
+      collect(row);
+    }
+  }
+}
+```
+
+**Python**
+
+Keep the generated `_result_rows`, `collect(row)`, and `get_result()` helpers, and call `collect(row)` inside `call(...)` to emit each row. Pass a `list` or `tuple` matching the configured return columns to `collect`; do not remove or rename `get_result()`, which returns and clears the buffered rows. The following example implements the same logic (inputs: `string`, `string`; return: `string`, `int`):
+
+```python
+# -*- coding: utf-8 -*-
+_result_rows = []
+
+
+def collect(row):
+    if not isinstance(row, (list, tuple)):
+        raise TypeError("row passed to collect must be a list or tuple")
+    _result_rows.append(list(row))
+
+
+def get_result():
+    global _result_rows
+    result = _result_rows
+    _result_rows = []
+    return result
+
+
+def call(text, separator):
+    if text is None or not separator:
+        return
+    for item in str(text).split(separator):
+        collect([item, len(item)])
+```
+
+**SQL usage**
+
+Invoke a UDTF with `LATERAL TABLE` using either `CROSS JOIN` or `LEFT JOIN`:
+
+- **CROSS JOIN**: Joins each input row with every row emitted by the UDTF. If the UDTF emits no rows, the input row is omitted.
+
+```sql
+SELECT sss, word, word_len
+FROM <source_table>, LATERAL TABLE(udf_split_str(sss, '-')) AS T(word, word_len)
+```
+
+- **LEFT JOIN**: Preserves input rows with `NULL` values for the UDTF columns when no rows are emitted. `ON TRUE` is required at the end.
+
+```sql
+SELECT sss, word, word_len
+FROM <source_table>
+LEFT JOIN LATERAL TABLE(udf_split_str(sss, '-')) AS T(word, word_len) ON TRUE
+```
+
+> Note: Support for `LEFT JOIN LATERAL TABLE(...) ON TRUE` depends on the target compute engine. Validate it in the target node before publishing.
+
+#### UDAF (Aggregate Function)
+
+A UDAF (User-Defined Aggregate Function) aggregates multiple rows (one or more columns) into a single scalar value (many to one).
+
+**Java**
+
+Extend `AbstractUdaf<Map<K, V>, ReturnType>`, use `Map` as the accumulator container, and implement all five methods:
+
+- `createAccumulator()`: Initialize the accumulator `Map`.
+- `accumulate(Map<K, V> acc, ...)`: Update the accumulator with each incoming row.
+- `merge(Map<K, V> acc, Map<K, V> other)`: Merge accumulators across distributed partitions.
+- `getValue(Map<K, V> acc)`: Compute and return the final aggregate value.
+- `resetAccumulator(Map<K, V> acc)`: Reset the accumulator at the end of a computation window.
+
+Do **not** define inner classes, and keep intermediate state in `Map`. The following example calculates the average of a `long` column (input: `long`; return: `double`):
+
+```java
+package com.tencent.bk.base.dataflow.udf.functions;
+
+import com.tencent.bk.base.dataflow.core.function.base.udaf.AbstractUdaf;
+import java.util.HashMap;
+import java.util.Map;
+
+public class UdfCalcAvg extends AbstractUdaf<Map<String, Long>, Double> {
+
+  public Map<String, Long> createAccumulator() {
+    Map<String, Long> acc = new HashMap<String, Long>();
+    acc.put("sum", 0L);
+    acc.put("count", 0L);
+    return acc;
+  }
+
+  public Double getValue(Map<String, Long> acc) {
+    if (acc == null || acc.get("count") == null || acc.get("count") == 0L) {
+      return null;
+    }
+    return (double) acc.get("sum") / acc.get("count");
+  }
+
+  public void accumulate(Map<String, Long> acc, long value) {
+    acc.put("sum", acc.get("sum") + value);
+    acc.put("count", acc.get("count") + 1L);
+  }
+
+  public void merge(Map<String, Long> acc, Map<String, Long> other) {
+    acc.put("sum", acc.get("sum") + other.get("sum"));
+    acc.put("count", acc.get("count") + other.get("count"));
+  }
+
+  public void resetAccumulator(Map<String, Long> acc) {
+    acc.put("sum", 0L);
+    acc.put("count", 0L);
+  }
+}
+```
+
+**Python**
+
+Define all five entry functions (`init`, `get_value`, `accumulate`, `merge`, `reset_accumulator`) and follow these rules:
+
+- Keep the generated `from <func_name>_util import convert_dict` import and `@convert_dict` decorators, which convert the Java `Map` accumulator into a Python `dict`.
+- In the dictionary returned by `init()`, all keys must share the same type and all values must share the same type.
+- `accumulate`, `merge`, and `reset_accumulator` must return the updated accumulator dictionary.
+
+The following example calculates the average of a `long` column for a function named `udf_calc_avg` (input: `long`; return: `double`):
+
+```python
+# -*- coding: utf-8 -*-
+from udf_calc_avg_util import convert_dict
+
+
+def init():
+    return {"sum": 0, "count": 0}
+
+
+@convert_dict
+def get_value(accumulator):
+    if accumulator.get("count", 0) == 0:
+        return None
+    return float(accumulator.get("sum", 0)) / accumulator.get("count")
+
+
+@convert_dict
+def accumulate(accumulator, value):
+    if value is not None:
+        accumulator["sum"] += value
+        accumulator["count"] += 1
+    return accumulator
+
+
+@convert_dict
+def merge(accumulator1, accumulator2):
+    accumulator1["sum"] += accumulator2["sum"]
+    accumulator1["count"] += accumulator2["count"]
+    return accumulator1
+
+
+@convert_dict
+def reset_accumulator(accumulator):
+    accumulator["sum"] = 0
+    accumulator["count"] = 0
+    return accumulator
+```
+
+**SQL usage**
+
+```sql
+SELECT
+  category,
+  udf_calc_avg(amount) AS avg_amount
+FROM <source_table>
+GROUP BY category
+```
 
 ### Configure dependencies
 
-Add Python dependencies in the definition form.
+Configure dependencies in the definition form according to the language: Java functions support Maven dependencies, while Python functions only support preset packages preinstalled in the platform runtime.
 
 ![Python function definition form](../media/Task-custom-function-05-dependency-table.png)
 
-- Enter the name used by `pip install`, which can differ from the import name. For example, install `pycryptodome` and import `Crypto`.
-- Supported version constraints include `==`, `>=`, `~=`, and ranges such as `>=1.20,<2.0`.
-- Standard-library modules such as `json`, `re`, `os`, and `sys` are already available.
-- Add preset packages individually or in bulk.
-- The dependency table shows source, package name, version, description, and actions.
+**Python dependencies**:
 
-Pin versions or specify compatible ranges to make builds reproducible. Check package origin, license, security, and runtime compatibility.
+- **Preset packages only**: The Python runtime does not run `pip install` dynamically for custom third-party packages. Only Python standard-library modules and platform-preinstalled preset packages are available (see the preset package list in the UI, such as `jieba`, `numpy`, `pandas`, or `scipy`).
+- Standard-library modules such as `json`, `re`, `math`, and `datetime` are already built in and do not need to be added (modules restricted by the sandbox policy, such as `os`, are blocked during validation).
+- Add preset packages individually or in bulk to declare and track them; the dependency table shows source, package name, version, description, and actions.
+- If you need a third-party Python package that is not preinstalled, contact the platform administrator to install it in the runtime environment.
+
+**Java dependencies**:
+
+- Specify Maven coordinates (`groupId`, `artifactId`, and `version`).
+- Coordinates cannot contain `<`, `>`, or `&`.
+- During packaging, the platform injects the declared dependencies into the build configuration and resolves them from the configured Maven repository. Pin exact versions for reproducible builds, and review package origin, license, and security before adding them.
 
 ### Debug the function
 
@@ -169,6 +424,8 @@ You can call published functions directly in real-time SQL nodes.
 - Handle nulls, invalid inputs, and boundary values explicitly.
 - Use approved dependency sources and reproducible version ranges.
 - Debug SQL with samples that match production field types before publishing.
+- After republishing and enabling a custom function, restart the referencing Dataflow tasks for the new version to take effect (if the function signature changed, update and save the referencing SQL nodes before restarting).
+- Switching the function type (UDF, UDTF, or UDAF) does not overwrite manually edited code; adjust the method signatures to match the selected type.
 - Review version history and related tasks to assess changes.
 - Stop adding references and migrate existing callers before unpublishing.
 - Deleting a function removes its definition and can prevent dependent tasks from being edited or restarted. Verify that no tasks reference it, assess impact, make backups, and obtain approval first.
